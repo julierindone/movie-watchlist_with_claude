@@ -148,6 +148,8 @@ None of these expire on a schedule. They change when a human decides they have c
 
 **Write permissions — human only, enforced mechanically**
 
+**Design decision, stated up front:** the primary enforcement here is a harness-level permission rule, not a filesystem permission — on purpose, not as a fallback discovered after the fact. Filesystem permissions do not reliably bind in this environment (chmod is inert on this repo's DrvFs mount, and root bypasses file modes regardless), so a mechanism that depends on them cannot be the real control. A Claude Code `Edit()` deny rule is checked before the tool call runs, is independent of uid and filesystem, and — unlike file mode bits — is tracked in git and travels with the repo. Filesystem permissions are still applied below as defense-in-depth, but they are not where this system's actual protection comes from; full reasoning and live verification in `docs/memory-directory-permissions.md`.
+
 - `Edit()` deny rules in `.claude/settings.json` cover `.memory/knowledge/**` and `.memory/reference/**`.
 - The agent may draft proposed content into scratch space; a human copies it into place.
 - CLAUDE.md additionally forbids the agent from changing permissions on this directory on its own initiative.
