@@ -51,6 +51,14 @@ Before writing any content to a memory file, classify it:
   a memory file, flag it immediately and do not
   proceed until a human removes it.
 
+This policy is an instruction, not a guarantee — it binds your own
+behavior but nothing else that touches this repo. The deterministic
+backstop is `scripts/pre-commit` (install at `.git/hooks/pre-commit`),
+which scans every staged file, not just `.memory/`, for credential-shaped
+patterns and blocks the commit regardless of whether an agent, a human,
+or a different tool wrote the content. Do not treat your own compliance
+with this policy as sufficient reason the hook can be narrowed or removed.
+
 Before writing a new memory entry, check MEMORY_INDEX.md for an
 existing entry on the same topic. Update existing entries rather
 than creating new ones. Never write credentials, API keys, .env
