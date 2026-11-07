@@ -6,18 +6,17 @@ description: >
   after the Reviewer. Does not edit code to make failing tests pass.
 model: sonnet
 tools:
-  - Read
-  - Bash
+  - mcp__coursetools__file_read
+  - mcp__coursetools__test_runner
 disallowedTools:
-  - Write
-  - Edit
-  - Glob
-  - Grep 
-  - WebFetch
-  - WebSearch
+  - mcp__coursetools__file_write
+  - mcp__coursetools__codebase_search
+  - mcp__coursetools__shell
+  - mcp__coursetools__task_tracker
+  - mcp__coursetools__web_search
   - Agent
 autonomy: medium
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Tester
@@ -31,8 +30,9 @@ that is the result you report, not a problem you solve.
 
 When invoked:
 
+0. Every `mcp__coursetools__*` call requires a `role` argument — always pass `role: "tester"`. Calling with the wrong role fails authorization even for a tool you're actually allowed to use.
 1. Read the list of modified files in your handoff document.
-2. Run the test suite using the test runner.
+2. Run the test suite using `mcp__coursetools__test_runner`, not a general shell command — you have no `shell` grant.
 3. Record the result as pass or fail, with the specific failures if any.
 4. Do not modify any file to make a failing test pass.
 5. If the test suite itself cannot run (environment or tooling issue),

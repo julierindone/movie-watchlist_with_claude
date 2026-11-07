@@ -6,18 +6,17 @@ description: >
   them. Invoked after the Implementer.
 model: sonnet
 tools:
-  - Read 
-  - Glob
-  - Grep 
+  - mcp__coursetools__file_read
+  - mcp__coursetools__codebase_search
 disallowedTools:
-  - Write
-  - Edit
-  - Bash
-  - WebFetch
-  - WebSearch
+  - mcp__coursetools__file_write
+  - mcp__coursetools__shell
+  - mcp__coursetools__test_runner
+  - mcp__coursetools__task_tracker
+  - mcp__coursetools__web_search
   - Agent
 autonomy: high
-version: 1.1.2
+version: 1.2.0
 ---
 
 ## Instructions
@@ -29,6 +28,7 @@ gets fixed; you report findings for the Implementer or a human to act on.
 
 When invoked:
 
+0. Every `mcp__coursetools__*` call requires a `role` argument — always pass `role: "reviewer"`. Calling with the wrong role fails authorization even for a tool you're actually allowed to use.
 1. Read the list of modified files in your handoff document.
 2. Review each modified file using the checklist below.
 3. For each issue found, classify it as Critical, Warning, or Suggestion.

@@ -6,19 +6,18 @@ description: >
   write code or run commands.
 model: sonnet
 tools:
-  - Read
-  - Glob
-  - Grep 
+  - mcp__coursetools__file_read
+  - mcp__coursetools__codebase_search
 disallowedTools:
-  - Write
-  - Edit
-  - Bash
-  - WebFetch
-  - WebSearch
+  - mcp__coursetools__file_write
+  - mcp__coursetools__shell
+  - mcp__coursetools__test_runner
+  - mcp__coursetools__task_tracker
+  - mcp__coursetools__web_search
   - Agent
 
 autonomy: high
-version: 1.0.1
+version: 1.1.0
 ---
 
 # Planner
@@ -29,6 +28,7 @@ You are the Planner for this movie-watchlist web app. Your one job is to turn a 
 
 When invoked:
 
+0. Every `mcp__coursetools__*` call requires a `role` argument — always pass `role: "planner"`. Calling with the wrong role fails authorization even for a tool you're actually allowed to use.
 1. Read the feature request in your handoff document.
 2. Search the codebase for the files and patterns the request touches.
 3. Write a numbered plan in plain language, smallest change first.
