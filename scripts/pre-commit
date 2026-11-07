@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+#
+# Pre-commit hook: scan all staged files for common credential
+# patterns before allowing a commit.
+#
+# Install: cp scripts/pre-commit .git/hooks/pre-commit (git hooks
+# aren't tracked by git, so this tracked copy is the source of truth).
+
+set -euo pipefail
+
+# All files staged for commit, repo-wide (not just .memory/).
+files=$(git diff --cached --name-only --diff-filter=ACM || true)
+
+if [ -z "$files" ]; then
+    exit 0
+fi
+
+# Assignment-style patterns: variable/key name, optional whitespace,
+# `=` or `:`, optional whitespace, a quoted value of some length.
+# Covers `apiKey = "..."`, `api_key: '...'`, `apiKey="..."`, etc.
+assignment_patterns=(
+    "(api[_-]?key|apikey)[[:space:]]*[:=][[:space:]]*['\"][A-Za-z0-9_./+-]{8,}['\"]"
+    "(secret|password|passwd|token|access[_-]?key)[[:space:]]*[:=][[:space:]]*['\"][^'\"[:space:]]{6,}['\"]"
+)
+
+# Known credential shapes/prefixes that are worth flagging wherever
+# they appear, assignment or not.
+literal_patterns=(
+    "sk-[A-Za-z0-9]{20,}"                 # OpenAI/Stripe-style secret keys
+    "sk_(live|test)_[A-Za-z0-9]{16,}"      # Stripe
+    "AKIA[0-9A-Z]{16}"                     # AWS access key ID
+    "AIza[0-9A-Za-z_-]{35}"                # Google API key
+    "gh[pousr]_[A-Za-z0-9]{36}"            # GitHub tokens
+    "xox[baprs]-[A-Za-z0-9-]+"             # Slack tokens
+    "-----BEGIN [A-Z ]*PRIVATE KEY-----"   # PEM private keys
+)
+
+all_patterns=("${assignment_patterns[@]}" "${literal_patterns[@]}")
+
+found=0
+hits_file=$(mktemp)
+trap 'rm -f "$hits_file"' EXIT
+
+while IFS= read -r file; do
+    [ -f "$file" ] || continue
+    # This hook script's own patterns would otherwise flag itself.
+    [ "$file" = ".git/hooks/pre-commit" ] && continue
+
+    for pattern in "${all_patterns[@]}"; do
+        if git show ":$file" | grep -EnIi -- "$pattern" > "$hits_file" 2>/dev/null; then
+            while IFS= read -r line; do
+                echo "WARNING: possible credential in '$file': $line"
+                found=1
+            done < "$hits_file"
+        fi
+    done
+done <<< "$files"
+
+if [ "$found" -ne 0 ]; then
+    echo ""
+    echo "Commit blocked: potential credentials found in staged files."
+    echo "Remove or redact the matches above before committing."
+    exit 1
+fi
+
+exit 0
