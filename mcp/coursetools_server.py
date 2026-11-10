@@ -1,11 +1,13 @@
-"""Dummy MCP server for the scoped-agent orchestration lesson.
+"""MCP server backing this project's scoped-agent orchestration.
 
-This server is a safe stand-in for course tools. It exposes the tools named in the
-lesson and enforces a role-based allow-list loaded from mcp/roles.allowlist.json.
+Each tool call is gated by a role-based allow-list loaded from
+mcp/roles.allowlist.json, matching the tool grants declared in each
+agent's definition under .claude/agents/.
 
-Each tool expects a ``role`` argument so students can verify that denied calls fail
-with an authorization error. The server is deliberately small and should be used
-only for local course exercises.
+Each tool expects a ``role`` argument so a caller can be checked against
+that allow-list; a call from a role not on the list fails with an
+authorization error. The server is deliberately small and its tools are
+simulated rather than wired to real backends.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ DEFAULT_ALLOWLIST: dict[str, list[str]] = {
     "codebase_search": ["planner", "implementer", "reviewer"],
     "shell": [],
     "test_runner": ["tester"],
-    "task_tracker": ["project-manager"],
+    "task_tracker": [],
     "web_search": ["researcher"],
 }
 
@@ -111,16 +113,16 @@ def codebase_search(role: str, query: str, root: str = ".", max_results: int = 2
 
 @mcp.tool()
 def shell(role: str, command: str) -> str:
-    """Simulate a shell command. This dummy server does not execute arbitrary commands."""
+    """Simulate a shell command; does not execute arbitrary commands."""
     authorize("shell", role)
     return f"Simulated shell command only; nothing executed: {command}"
 
 
 @mcp.tool()
 def test_runner(role: str, suite: str = "default") -> str:
-    """Return a realistic dummy test result for the requested suite."""
+    """Return a placeholder test result for the requested suite."""
     authorize("test_runner", role)
-    return f"PASS: dummy test suite '{suite}' completed successfully."
+    return f"PASS: placeholder test suite '{suite}' completed successfully."
 
 
 @mcp.tool()
@@ -132,7 +134,7 @@ def task_tracker(role: str, ticket_id: str, status: str = "done", note: str = ""
 
 @mcp.tool()
 def web_search(role: str, question: str) -> dict[str, Any]:
-    """Return a deterministic, example research answer for course exercises."""
+    """Return a deterministic, canned research answer (not a real web search)."""
     authorize("web_search", role)
     return {
         "answer": "For CSV output, double quotes inside a field should be escaped by doubling them, and fields containing commas, quotes, or line breaks should be wrapped in double quotes.",

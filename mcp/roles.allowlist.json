@@ -4,6 +4,6 @@
   "codebase_search": ["planner", "implementer", "reviewer"],
   "shell": [],
   "test_runner": ["tester"],
-  "task_tracker": ["project-manager"],
+  "task_tracker": [],
   "web_search": ["researcher"]
 }

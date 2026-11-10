@@ -88,7 +88,7 @@ The server filters out documents above the supplied ceiling before returning res
 
 For example, a caller with `classification_ceiling="internal"` can receive `public` and `internal` documents, but never `confidential` or `secret` documents.
 
-In the course harness, role definitions pin each granted role to an `internal` ceiling so the agent cannot widen its own access by passing a higher value.
+In this project's agent definitions, each granted role is pinned to an `internal` ceiling so the agent cannot widen its own access by passing a higher value.
 
 ## Citation enforcement
 

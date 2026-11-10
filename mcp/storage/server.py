@@ -21,7 +21,50 @@ ALLOWED_CLASSIFICATIONS = {"public", "internal", "confidential", "secret"}
 WRITE_CLASSIFICATIONS = {"public", "internal"}
 PROJECT_ID_PATTERN = re.compile(r"^[A-Za-z0-9-]+$")
 
+# Role allowances mirror mcp/roles.allowlist.json, the same file the coursetools
+# server uses to gate mcp__coursetools__file_read / mcp__coursetools__file_write
+# for this orchestration's agents (see .claude/agents/*.md). Reads here reuse the
+# file_read roster; writes (including update/delete) reuse the file_write roster.
+ALLOWLIST_PATH = Path(os.getenv("STORAGE_ALLOWLIST", "mcp/roles.allowlist.json"))
+
+DEFAULT_ALLOWLIST: dict[str, list[str]] = {
+    "file_read": ["planner", "implementer", "reviewer", "tester", "orchestrator"],
+    "file_write": ["implementer", "orchestrator"],
+}
+
+READ_OPS = {"read_entry", "list_entries"}
+WRITE_OPS = {"write_entry", "update_entry", "delete_entry"}
+
+
+def load_allowlist() -> dict[str, list[str]]:
+    if ALLOWLIST_PATH.exists():
+        return json.loads(ALLOWLIST_PATH.read_text(encoding="utf-8"))
+    return DEFAULT_ALLOWLIST
+
+
+ALLOWLIST = load_allowlist()
+
 mcp = FastMCP("storage")
+
+
+def authorize(tool_name: str, calling_role: str) -> None:
+    """Gate a storage operation by the caller's declared role.
+
+    Reads are gated by the same roster as mcp__coursetools__file_read;
+    writes/updates/deletes by the same roster as mcp__coursetools__file_write.
+    """
+    if tool_name in READ_OPS:
+        allowed_roles = ALLOWLIST.get("file_read", [])
+    elif tool_name in WRITE_OPS:
+        allowed_roles = ALLOWLIST.get("file_write", [])
+    else:
+        allowed_roles = []
+
+    if calling_role not in allowed_roles:
+        raise PermissionError(
+            f"Authorization error: role '{calling_role}' is not on the allow-list "
+            f"for {tool_name}. Allowed roles: {allowed_roles or 'none'}."
+        )
 
 
 def utc_now() -> str:
@@ -119,6 +162,7 @@ def write_entry(
     calling_role: str = "unknown",
 ) -> dict:
     """Write a new entry to the store. Requires a valid classification tag."""
+    authorize("write_entry", calling_role)
     validate_project_id(project_id)
     validate_nonempty(entry_type, "entry_type")
     validate_nonempty(title, "title")
@@ -143,8 +187,9 @@ def write_entry(
 
 
 @mcp.tool
-def read_entry(project_id: str, entry_id: str) -> dict:
+def read_entry(project_id: str, entry_id: str, calling_role: str = "unknown") -> dict:
     """Read a single entry by ID, scoped to its project."""
+    authorize("read_entry", calling_role)
     validate_project_id(project_id)
     validate_nonempty(entry_id, "entry_id")
 
@@ -160,8 +205,13 @@ def read_entry(project_id: str, entry_id: str) -> dict:
 
 
 @mcp.tool
-def list_entries(project_id: str, entry_type: str | None = None) -> list[dict]:
+def list_entries(
+    project_id: str,
+    entry_type: str | None = None,
+    calling_role: str = "unknown",
+) -> list[dict]:
     """List entries for a project. Metadata only; never returns full content."""
+    authorize("list_entries", calling_role)
     validate_project_id(project_id)
 
     conn = get_db()
@@ -195,6 +245,7 @@ def update_entry(
     calling_role: str = "unknown",
 ) -> dict:
     """Update the content of an existing entry. Classification is preserved."""
+    authorize("update_entry", calling_role)
     validate_project_id(project_id)
     validate_nonempty(entry_id, "entry_id")
     validate_nonempty(content, "content")
@@ -226,6 +277,7 @@ def delete_entry(
     calling_role: str = "unknown",
 ) -> dict:
     """Soft-delete an entry. Marks deleted; does not remove backend evidence."""
+    authorize("delete_entry", calling_role)
     validate_project_id(project_id)
     validate_nonempty(entry_id, "entry_id")
 
