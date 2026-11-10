@@ -26,6 +26,10 @@ COPY .claude/skills/ /root/.claude/skills/
 RUN mkdir -p /root/.claude/agents
 COPY .claude/agents/ /root/.claude/agents/
 
+# Copy output styles
+RUN mkdir -p /root/.claude/output-styles
+COPY .claude/output-styles/ /root/.claude/output-styles/
+
 # Claude Code configuration: default settings + status line
 COPY settings.json /root/.claude/settings.json
 COPY statusline.sh /root/.claude/statusline.sh
