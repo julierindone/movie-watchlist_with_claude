@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y \
 
 # Install Python
 RUN apt-get update && apt-get install -y python3 python3-pip python-is-python3 && \
-    pip3 install --break-system-packages mcp
+    pip3 install --break-system-packages "mcp<2"
 
 # Install Claude Code
 RUN npm install -g @anthropic-ai/claude-code
