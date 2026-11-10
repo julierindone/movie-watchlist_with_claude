@@ -1,5 +1,16 @@
 # Iteration Log
 
+## Run 0 --- Tool-scope verification (pre-run check)
+
+- Date: 2026-11-10
+- Role tested: implementer
+- Tool attempted: mcp__coursetools__task_tracker
+- Expected: denied (task_tracker isn't in the implementer's tool grant)
+- Result: no live call made — the harness wouldn't expose the tool to the implementer to begin with. Checked statically instead: `implementer.md` lists it under `disallowedTools`, and `mcp/roles.allowlist.json` grants it to no role at all, implementer included.
+- Conclusion: the denial holds at the server's own allowlist, not just in the agent definition.
+
+---
+
 ## Run 001 | 
 - **Agent/Tool used:** 
 - **Task:** 
