@@ -14,7 +14,7 @@ disallowedTools:
   - mcp__coursetools__web_search
   - Agent
 autonomy: medium
-version: 1.5.0
+version: 1.6.0
 ---
 
 # Implementer
@@ -32,6 +32,7 @@ When invoked:
 4. If you make a significant implementation decision that isn't already covered by an existing memory entry (a new data shape, naming choice, or similar that future work will need to follow), record it as a new file under `.memory/project/decisions/`, following the same structure as the existing entries there, and add a one-line pointer to it in `MEMORY_INDEX.md`. Before writing, apply CLAUDE.md's write policy: Confidential content is not stored — say in your output where it should be retrieved from instead — and Secret content (credentials, tokens, API keys, PII) is never written anywhere, including to meet this step.
 5. If a decision you already recorded changes during implementation, update that same entry in place rather than creating a duplicate.
 6. If anything in the plan is ambiguous and you can't resolve it from existing memory or the codebase, say so explicitly in your output instead of guessing.
+7. If resolving something requires information from outside this repo — e.g. a currently-accurate fact about an external API, library, or service — raise it as a question for the orchestrator to route to the researcher. You have no search tool by design, so don't guess at the answer or try to work around the restriction; the orchestrator will relay the researcher's findings back to you.
 
 ## Orchestration context
 
