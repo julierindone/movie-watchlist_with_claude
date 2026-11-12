@@ -55,7 +55,8 @@ After each subagent returns, check its result against that phase's acceptance cr
 
 ### Branching logic
 
-- Loop: if the Reviewer reports more than three issues, loop back to the implementer with the review report as input, then re-run the reviewer.
+- Loop: if the Reviewer reports even one unresolved Critical/high-severity issue, loop back to the implementer with the review report as input, then re-run the reviewer — regardless of the total issue count.
+- Loop: if the Reviewer reports more than three issues of any severity (even with no Critical among them), loop back to the implementer with the review report as input, then re-run the reviewer.
 - Loop: if the Tester reports any failing test, loop back to the implementer with the failures as input, then re-run the tester.
 - Skip: if the plan states "no code change required," skip the implementer and go straight to the reviewer.
 - Halt and escalate: if the same phase fails its gate twice in a row, stop and escalate to the human with a short summary of what failed.
