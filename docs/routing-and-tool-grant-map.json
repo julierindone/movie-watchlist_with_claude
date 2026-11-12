@@ -1,8 +1,8 @@
 {
-  "planner": ["Read", "Glob", "Grep"],
-  "implementer": ["Read", "Write", "Edit", "Glob", "Grep"],
-  "reviewer": ["Read", "Glob", "Grep"],
-  "tester": ["Read", "Bash"],
-  "researcher": ["WebSearch"],
-  "orchestrator": ["Read", "Write", "Agent"]
+  "planner": ["mcp__coursetools__file_read", "mcp__coursetools__codebase_search"],
+  "implementer": ["mcp__coursetools__file_read", "mcp__coursetools__file_write", "mcp__coursetools__codebase_search"],
+  "reviewer": ["mcp__coursetools__file_read", "mcp__coursetools__codebase_search"],
+  "tester": ["mcp__coursetools__file_read", "mcp__coursetools__test_runner"],
+  "researcher": ["mcp__coursetools__web_search"],
+  "orchestrator": ["mcp__coursetools__file_read", "mcp__coursetools__file_write", "Agent"]
 }
