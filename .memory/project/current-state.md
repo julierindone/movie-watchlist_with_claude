@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-11-06
+Last updated: 2026-11-11
 Rewritten in place, not appended to — see `docs/memory-architecture.md` for why.
 
 ## Shipped
@@ -9,17 +9,24 @@ Rewritten in place, not appended to — see `docs/memory-architecture.md` for wh
 - Watched-status: `watched` boolean field, eye icon on watchlist cards, persists in localStorage — Lesson 3 Activation Exercise
 - Watched-status filter dropdown on the watchlist page (`watchlist.html:50`, `src/watchlist.js:341-373`) — commit `fcc3eca`. (Line numbers corrected 2026-11-06 after a fresh-session check found they'd drifted as the file grew with later features — see iteration log Run 003.)
 - User rating: `userRating` field (integer 1-10 or `null`) on the movie object, set/cleared via a native `<select>` toggled open by a `#user-rating-{imdbID}` button on watchlist cards only, sortable via the "User Rating" option (unrated last). See `decisions/decision-008.md` for the open/close mechanism.
+- Streaming-availability badges: `streamingProviders` field (default `[]`, colocated/backfilled like `tags`/`notes`), `.streaming-providers` badge row or "Not currently available to stream." message on every watchlist card, a two-value "streaming available" filter dropdown, and a real fetch — `src/streamingFetch.js` calls TMDb's `/find` then `/movie/{id}/watch-providers`, reading `VITE_TMDB_API_KEY`. The fetch is called once, unconditionally, from `handleWatchlistIconClick()` in `src/watchlist.js` right before `addToWatchList()`, covering both the fuzzy-search add path (via `processWatchlistAdd()`) and the exact-search add path (where `movie.genre` is already present and `processWatchlistAdd()` is skipped) — a reviewer caught the exact-search path being missed when the fetch lived only inside `processWatchlistAdd()`, fixed same-day. See `decisions/decision-009.md`, including its caveats below.
 
 ## Deliberately absent, not a gap
 
 - No eye icon on search-result cards. Deferred because adding it raises an unresolved question (see below), not because it was forgotten.
 
-## Open question — blocks related work
+## Open questions — block related work
 
 - Can a movie be marked watched without being on the watchlist?
   - If **no**: the eye icon has no reason to appear on search-result cards at all.
   - If **yes**: watched status needs a second, separate list in localStorage, which reopens the field-vs-array question `decisions/decision-001.md` settled.
   - Unresolved. Answer this before adding the search-result eye icon.
+
+## Follow-ups — do not block the shipped feature, but need a human
+
+- The TMDb choice and request/response shape in `src/streamingFetch.js` are based on moderate-confidence research (the researcher's web-search tool was non-functional for this query, so it answered from training knowledge only). A human should spot-check the real TMDb API docs and correct the code if the shape differs. See `decisions/decision-009.md`.
+- No real `VITE_TMDB_API_KEY` value exists in `.env` yet (none was available, and fabricating one is disallowed). Every `fetchStreamingProviders` call will fail auth and resolve to `[]` until a human adds a real key.
+- Unconfirmed: TMDb's provider data may carry a JustWatch attribution requirement for UI display. Not actioned this pass (no CSS/UI change authorized beyond what's shipped) — a human should confirm and decide separately.
 
 ## Known limitation, accepted
 
