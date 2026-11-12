@@ -140,6 +140,7 @@ After each subagent returns, check its result against that phase's acceptance cr
 - Loop: if the Tester reports any failing test, loop back to the implementer with the failures as input, then re-run the tester.
 - Skip: if the plan states "no code change required," skip the implementer and go straight to the reviewer.
 - Halt and escalate: if the same phase fails its gate twice in a row, stop and escalate to the human with a short summary of what failed.
+- Halt and escalate: if a tool's result cannot be trusted as genuine (e.g. a known placeholder/simulated tool, or output that contradicts other evidence), stop and escalate to the human with what was found and why it can't be trusted — do not verify it yourself using a tool outside your own role's grant.
 
 ##### Human-in-the-loop checkpoints
 
