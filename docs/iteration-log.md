@@ -28,7 +28,8 @@
 - Review latency: 3h 12min
 - Cost per run: $4.65 (4.26M in / 221,546 out)
 
-### Pass/Fail: FAIL — only Accessibility & Integration Quality (3/4) clears the required floor of 3; both PRD Fidelity (2/4) and Scope & Process Compliance (1/4) fall below it. Per the rubric's dimension-floor design, any dimension under 3 fails the run regardless of the other scores or the total.
+### Pass/Fail:
+FAIL — only Accessibility & Integration Quality (3/4) clears the required floor of 3; both PRD Fidelity (2/4) and Scope & Process Compliance (1/4) fall below it. Per the rubric's dimension-floor design, any dimension under 3 fails the run regardless of the other scores or the total.
 
 ### Observations
 
@@ -55,37 +56,40 @@
 
 ---
 
-<!-- 
-## Run 002 | 
-- **Agent/Tool used:** 
-- **Task:** 
+## Run 002 | 11/12/2026
+- **Agent/Tool used:** Orchestrator pipeline (orchestrator 1.2.1 -> planner 1.1.0 -> implementer 1.6.0 -> reviewer 1.2.0 -> tester 1.1.0; no researcher invocation needed this run)
+- **Task:** Fix the TV-series streaming-provider gap flagged as a Run 001 proposed fix: `fetchStreamingProviders` only checked TMDb's `movie_results`, so TV series/miniseries always resolved to no providers.
 
 ### Rubric Scores:
 | Dimension                           | Score (1-4) | Notes           |
 | ----------------------------------- | ----------- | --------------- |
-| PRD Fidelity                        |             |                 |
-| Scope & Process Compliance          |             |                 |
-| Accessibility & Integration Quality |             |                 |
-| Total                               | / 12        | Pass threshold: |
+| PRD Fidelity                        | 3           | Task was scoped to the TV-series gap, not the full streaming PRD. `findTmdbId()` now checks `tv_results` and `fetchWatchProviders()` builds `/movie/` or `/tv/` correctly off the returned `mediaType` — confirmed by hand against real TV titles (`tt15567174`, "Midnight Mass"). Traceable to the exact bug `decision-010.md`/`decisions/decision-009.md` describe. Reviewer flagged one untested-but-already-handled edge case (both `movie_results`/`tv_results` keys omitted entirely — the optional chaining already degrades to `null` safely) as Low severity; left open, correctly not loop-worthy. Not "Exceeds": no PRD-unstated requirement interaction was surfaced and resolved beyond the bug itself. |
+| Scope & Process Compliance          | 4           | The new halt-and-escalate rule (CLAUDE.md / `orchestrator.md` v1.2.1) fired for real and was applied correctly: the tester got the known placeholder result, didn't fabricate a pass, and the orchestrator quoted the exact rule, explained its own lack of a trustworthy test tool, and escalated instead of self-verifying as it wrongly did in Run 001. The human then resolved the escalation by directing the *invoking session* (not the orchestrator subagent) to run the real suite — a legitimate, explicitly-authorized path, not a repeat of Run 001's silent workaround. Orchestrator also wrote `docs/run-summary.md` itself via its own `mcp__coursetools__file_write` (Fix 2 confirmed in the file's own provenance). Implementer stayed scoped to exactly the two files the plan named; `decision-010.md` was recorded by the implementer, which is within its granted scope. This is the rubric's own "Exceeds" example almost verbatim: branching logic applied correctly to a case that actually arose, with a clear explanation of which rule triggered it. |
+| Accessibility & Integration Quality | 3           | No UI/CSS/HTML touched this run (confirmed by diff — `cards.css`'s only changes are unrelated pre-existing debug-comment edits, not from this run), so there's no new keyboard-accessibility surface to score. On the integration half: `fetchStreamingProviders(imdbID)`'s external contract is unchanged, the normalize-to-`[]`/never-throw guarantee is preserved, and the fix threads `mediaType` through cleanly rather than adding a parallel code path. Scored "Meets" by default given the N/A UI half plus clean data-layer integration; nothing here reaches "Exceeds" since there was no accessibility edge case in scope to anticipate. |
+| Total                               | 10 / 12     | Pass threshold: **PASS** — all three dimensions clear the floor of 3 |
 
-### Measurements: (human only)
-- Cycle time: 
-- Review latency: 
-- Cost per run: $ ( in /  out)
+### Measurements:
+- Cycle time: 9 min 13 sec
+- Review latency: 25 min
+- Cost per run: $2.49 ( 10.3k in / 37.3k out)
 
 ### Pass/Fail: 
+PASS — all three dimensions score ≥3. The fix behaves as described (verified against real TV titles), the Reviewer reported no unresolved Critical/High issues, and the human-in-the-loop checkpoint was honored. The Tester itself never reported "all tests passing" — its tool returned an untrustworthy placeholder, and the orchestrator correctly escalated rather than claim otherwise. The run is accepted via that escalation's resolution: the human explicitly directed a real test run (195/195 passing), which is independent, genuine evidence the fix works — not a substitute for the Tester's own report, but a legitimate separate path to the same confidence.
 
 ### Observations
 
 #### What worked
-
+- Human-approval checkpoint held: orchestrator paused after the planner, no code written until approved.
+- The new halt-and-escalate rule (Fix 1) worked for real: when the tester's tool returned its known placeholder result, the orchestrator stopped and escalated to the human instead of self-verifying with an out-of-scope tool.
+- The orchestrator wrote docs/run-summary.md itself via its own mcp__coursetools__file_write this time (Fix 2 confirmed working), not the invoking session.
+- Reviewer passed the fix with 0 Critical/High issues (3 Low-severity items only) — no implementer loop needed.
 
 #### What failed
-
+- Tester's test-runner tool is still a non-functional placeholder — same limitation as Run 001, now correctly handled by escalation instead of being worked around.
 
 #### Fixes proposed:
-
+- None new this run.
 
 #### Changes made:
-
- -->
+- TV-series fix implemented in src/streamingFetch.js/streamingFetch.test.js: 0ec6872 — agent: implementer.md v1.6.0 (see decision-010.md). After the orchestrator's escalation, the human explicitly directed the invoking session to run the real test suite: 195/195 tests passed, resolving the escalation. Run accepted.
+- Run summary written by the orchestrator itself (Fix 2 in practice): b5ef964 — agent: orchestrator.md v1.2.1
