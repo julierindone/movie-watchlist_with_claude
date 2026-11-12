@@ -9,12 +9,12 @@ const FLATRATE_KEY = 'flatrate';
 // Normalizes every failure (network/non-ok/no-match/no-data) to [] — never throws.
 export async function fetchStreamingProviders(imdbID) {
 	try {
-		let tmdbId = await findTmdbId(imdbID);
-		if (tmdbId == null) {
+		let tmdbMatch = await findTmdbId(imdbID);
+		if (tmdbMatch == null) {
 			return [];
 		}
 
-		return await fetchWatchProviders(tmdbId);
+		return await fetchWatchProviders(tmdbMatch.id, tmdbMatch.mediaType);
 	}
 	catch (error) {
 		console.error(`fetchStreamingProviders failed for imdbID "${imdbID}": ${error}`);
@@ -22,7 +22,7 @@ export async function fetchStreamingProviders(imdbID) {
 	}
 }
 
-// Resolves an IMDb ID to a TMDb movie ID, or null if there's no match or the lookup fails.
+// Resolves an IMDb ID to a TMDb id and media type (movie or tv), or null if there's no match or the lookup fails.
 async function findTmdbId(imdbID) {
 	let url = `${TMDB_BASE_URL}/find/${imdbID}?external_source=imdb_id&api_key=${apiKey}`;
 	const response = await fetch(url);
@@ -32,16 +32,25 @@ async function findTmdbId(imdbID) {
 	}
 
 	const data = await response.json();
-	const match = data.movie_results?.[0];
-	return match ? match.id : null;
+	const movieMatch = data.movie_results?.[0];
+	if (movieMatch) {
+		return { id: movieMatch.id, mediaType: 'movie' };
+	}
+
+	const tvMatch = data.tv_results?.[0];
+	if (tvMatch) {
+		return { id: tvMatch.id, mediaType: 'tv' };
+	}
+
+	return null;
 }
 
-// Fetches current flatrate watch-provider names for a TMDb movie ID in the default region.
-async function fetchWatchProviders(tmdbId) {
-	let url = `${TMDB_BASE_URL}/movie/${tmdbId}/watch/providers?api_key=${apiKey}`;
+// Fetches current flatrate watch-provider names for a TMDb id in the default region.
+async function fetchWatchProviders(tmdbId, mediaType) {
+	let url = `${TMDB_BASE_URL}/${mediaType}/${tmdbId}/watch/providers?api_key=${apiKey}`;
 	const response = await fetch(url);
 	if (!response.ok) {
-		console.warn(`fetchWatchProviders: TMDb watch-providers lookup failed for tmdbId "${tmdbId}" with status ${response.status}.`);
+		console.warn(`fetchWatchProviders: TMDb watch-providers lookup failed for ${mediaType} tmdbId "${tmdbId}" with status ${response.status}.`);
 		return [];
 	}
 

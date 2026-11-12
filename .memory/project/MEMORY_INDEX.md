@@ -1,6 +1,6 @@
 # Project Memory Index
 
-Last updated: 2026-11-11
+Last updated: 2026-11-12
 Maintained by: Julie Rindone
 
 ## Active entries
@@ -24,6 +24,8 @@ Maintained by: Julie Rindone
 - `decisions/decision-008.md` — Records the decision to track which user-rating dropdown is open via the DOM's `hidden` attribute (no JS "currently open" variable), with a native `<select>` for the 1-10/remove-rating control. Recorded 2026-10-19. Review by 2027-01-17.
 
 - `decisions/decision-009.md` — Records the streaming-provider field shape (array of plain provider-name strings, colocated/backfilled like `tags`), the filter/render wiring, and the TMDb fetch (`src/streamingFetch.js`, `VITE_TMDB_API_KEY`). Also records a post-review fix: the provider fetch call was moved out of `processWatchlistAdd()` into a single unconditional call site in `handleWatchlistIconClick()`, because the old wiring skipped fetching providers entirely on the exact-search add path (`movie.genre` already set). Provider choice is based on moderate-confidence research (search tool was non-functional), not confirmed TMDb docs — flags a human spot-check, a real API key still needed in `.env`, and an unconfirmed JustWatch-attribution requirement as open follow-ups. Recorded 2026-11-10, updated 2026-11-11 (twice). Review by 2027-02-08.
+
+- `decisions/decision-010.md` — Records the fix for TV/miniseries titles resolving to `[]`: `findTmdbId()` also checks `tv_results` and returns `{ id, mediaType }`; `fetchWatchProviders()` uses `mediaType` to hit `/movie/` or `/tv/` accordingly. Recorded 2026-11-12. Review by 2027-02-10.
 
 - `../knowledge/coding-standards.md` — Coding standards for this project. Human-maintained, read-only. Last reviewed 2026-09-23.
 
