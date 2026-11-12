@@ -49,7 +49,7 @@
 - Scope & Process Compliance: add a CLAUDE.md orchestrator rule to halt and escalate to the human when a tool's result can't be trusted (e.g. a known placeholder), instead of verifying it with an out-of-scope tool. Also have the orchestrator subagent write docs/run-summary.md itself via its own mcp__coursetools__file_write, not the top-level session's native Write.
 
 #### Changes made:
-- N/A — baseline run; nothing yet to change in response to.
+- Fix 1 (halt-and-escalate on untrustworthy tool results): b5e5b2c — agent: orchestrator.md v1.2.0
 
 ---
 
