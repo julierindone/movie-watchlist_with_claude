@@ -45,7 +45,7 @@ div.thumbnail-details {
   gap: .8rem;
   align-items: center;
 
-  div.details {
+  > div.details {
     display: flex;
     flex: 1 1;
     flex-direction: column;
@@ -61,32 +61,59 @@ div.thumbnail-details {
     p {
       letter-spacing: normal;
     }
-
-    > .runtime-year {
-      font-size: .91em;
-    }
-
-    > .watchlist-rating {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: .8rem;
-      margin-block: 0.3em 0.15em;
-      font-size: 0.95em;
-
-      > div {
-        display: flex;
-        gap: .8rem;
-      }
-    }
-
-    .genre {
-      font-size: .9em;
-    }
   }
 }
 
-/* This is what i'm switching over to for holding plot/notes/tags. */
+.runtime-year {
+  font-size: .91em;
+}
+
+.watchlist-rating {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .4rem .8rem;
+  margin-block: 0.3em 0.15em;
+  font-size: 0.95em;
+
+  > div {
+    display: flex;
+    gap: .6rem;
+  }
+
+  > .ratings {
+
+    .rotten-tomatoes, .user-rating-toggle {
+      flex-shrink: 0;
+    }
+
+    & .user-rating-toggle {
+      background-color: var(--black);
+      border: none;
+    }
+
+    & .user-rating-toggle:not(i) {
+      color: var(--white);
+    }
+
+    & .rating-select {
+      font-size: 1em;
+      background-color: inherit;
+      color: inherit;
+
+      & option {
+        background-color: var(--black);
+        padding-left: 0.5em;
+      }
+    }
+  }
+
+  .genre {
+    font-size: .9em;
+  }
+}
+
 div.extended-details {
   display: flex;
   flex-direction: column;
@@ -121,15 +148,15 @@ div.extended-details {
     margin-top: 0.5em;
   }
 
-  .movie-tags * {
+  .movie-tags .tag-chip, button, input {
     border-radius: .7em;
     padding: .25em .75em .25em;
   }
 
   .tag-chip-list {
     display: flex;
-    gap: .25em;
-    margin-block: 0.35em 0.15em;
+    gap: .35rem;
+    margin-top: 0.35em;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
@@ -156,17 +183,21 @@ div.extended-details {
   }
 
   .tag-entry {
-    margin-top: 0.3em;
+    margin-top: 0.35rem;
 
     > input, button {
       color: var(--dark-ice-blue);
       font-weight: 650;
       background-color: var(--white);
       border: none;
+      margin-right: .25rem;
 
       &::placeholder {
-        color: var(--ice-blue);
-        opacity: 80%;
+        color: inherit;
+        opacity: 90%;
+        font-weight: 400;
+        font-style: italic;
+        font-size: .965em;
       }
     }
   }
@@ -262,6 +293,21 @@ article.movie-card.fuzzy-results {
 @media (width > 580px) {
   article.movie-card {
     gap: 1.3em;
+  }
+
+  div.thumbnail-details {
+    > div.details {
+      flex: unset;
+
+      > div.watchlist-rating {
+        justify-content: unset;
+        align-items: unset;
+
+        > :first-child {
+          margin-right: .5em;
+        }
+      }
+    }
   }
 
   article.movie-card.fuzzy-results {
