@@ -13,7 +13,8 @@ export function createMovieObject(movie, watchlistStatus) {
 		watched: false,
 		notes: '',
 		tags: [],
-		userRating: null
+		userRating: null,
+		streamingProviders: []
 	};
 }
 

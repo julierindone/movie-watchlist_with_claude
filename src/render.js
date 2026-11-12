@@ -96,6 +96,7 @@ export function generateWatchlistHtml() {
 			let userRating = generateUserRatingHtml(movie);
 			let note = generateNoteHtml(movie);
 			let tags = generateTagsHtml(movie);
+			let streamingProviders = generateStreamingProvidersHtml(movie);
 			html +=
 				`<article class="movie-card">
 					<div class="thumbnail-details">
@@ -123,6 +124,7 @@ export function generateWatchlistHtml() {
 					<div class="extended-details">
 						<p class="plot">${movie.plot}</p>
 						${tags}
+						${streamingProviders}
 						${note}
 					</div>
 				</article>
@@ -143,7 +145,7 @@ export function generateWatchlistHtml() {
 function generateRatingHtml(rating, imdbID) {
 	if (rating) {
 		return `
-			<p id="rating-${imdbID}">
+			<p class="rotten-tomatoes" id="rating-${imdbID}">
 				<i class="fa-solid fa-star"></i>
 				${rating}
 			</p>`;
@@ -226,6 +228,23 @@ function generateTagChipHtml(imdbID, tag) {
 			${safeTag}
 			<button type="button" class="tag-chip-remove fa-solid fa-circle-xmark" data-imdb-id="${imdbID}" data-tag="${safeTag}"></button>
 		</span>`;
+}
+
+// Builds the streaming-provider badge row, or the "not available" message when empty.
+function generateStreamingProvidersHtml(movie) {
+	let providers = movie.streamingProviders ?? [];
+	if (providers.length === 0) {
+		return `<div class="streaming-providers">Not currently available to stream.</div>`;
+	}
+
+	let badgesHtml = providers.map(provider => generateStreamingProviderBadgeHtml(provider)).join('');
+	return `<div class="streaming-providers">${badgesHtml}</div>`;
+}
+
+// Builds one streaming-provider badge, escaped to allow safe innerHTML use.
+function generateStreamingProviderBadgeHtml(provider) {
+	let safeProvider = escapeHtml(String(provider));
+	return `<span class="tag-chip">${safeProvider}</span>`;
 }
 
 // render content based on type of list

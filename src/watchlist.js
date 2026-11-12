@@ -2,6 +2,7 @@ import { resultsArray } from "./search.js";
 import { addDetailsToWatchlistItemError, renderHtml } from "./render.js";
 import { createMovieObject } from "./normalize.js";
 import { fetchFromImdbId } from "./fetch.js";
+import { fetchStreamingProviders } from "./streamingFetch.js";
 import { getSpaceSaver, getStoredPreference, setStoredPreference } from "./helpers.js";
 export let watchlistArray = [];
 
@@ -16,6 +17,9 @@ const WATCHED_FILTER_STORAGE_KEY = 'watchlistWatchedFilter';
 
 // Key used to persist the chosen watchlist tag filter.
 const TAG_FILTER_STORAGE_KEY = 'watchlistTagFilter';
+
+// Key used to persist the chosen watchlist streaming-availability filter.
+const STREAMING_FILTER_STORAGE_KEY = 'watchlistStreamingFilter';
 
 // get list from localStorage
 function getLocalStorageWatchlist() {
@@ -59,7 +63,7 @@ export function initLocalStorageWatchlist() {
 	}
 }
 
-// Adds missing notes/tags/userRating fields to legacy watchlist items in place.
+// Adds missing notes/tags/userRating/streamingProviders fields to legacy watchlist items in place.
 // Returns true if any item was changed, so callers can skip no-op writes.
 function backfillLegacyWatchlistFields() {
 	let backfilledCount = 0;
@@ -69,15 +73,17 @@ function backfillLegacyWatchlistFields() {
 		let missingTags = movie.tags == null;
 		// userRating's valid "unrated" state is null, so only backfill when the field is absent entirely.
 		let missingUserRating = movie.userRating === undefined;
+		let missingStreamingProviders = movie.streamingProviders == null;
 
 		if (missingNotes) movie.notes = '';
 		if (missingTags) movie.tags = [];
 		if (missingUserRating) movie.userRating = null;
-		if (missingNotes || missingTags || missingUserRating) backfilledCount++;
+		if (missingStreamingProviders) movie.streamingProviders = [];
+		if (missingNotes || missingTags || missingUserRating || missingStreamingProviders) backfilledCount++;
 	});
 
 	if (backfilledCount > 0) {
-		console.log(`Backfilled notes/tags/userRating on ${backfilledCount} legacy watchlist item(s) at ${new Date().toISOString()}.`);
+		console.log(`Backfilled notes/tags/userRating/streamingProviders on ${backfilledCount} legacy watchlist item(s) at ${new Date().toISOString()}.`);
 	}
 
 	return backfilledCount > 0;
@@ -101,6 +107,8 @@ export async function handleWatchlistIconClick(eTarget) {
 			movie = await processWatchlistAdd(movie, detailsDiv);
 		}
 		if (movie != null) {
+			// fetchStreamingProviders never throws/rejects; any failure already normalizes to [].
+			movie.streamingProviders = await fetchStreamingProviders(movie.imdbID);
 			addToWatchList(movie, detailsDiv);
 		}
 	}
@@ -359,11 +367,23 @@ export function handleTagFilterChange(tag) {
 	renderHtml();
 }
 
-// Returns the watchlist narrowed by the saved genre, tag, and watched-status filters.
+// Reads the saved streaming-availability filter, defaulting to "all" if unset.
+export function getStoredStreamingFilter() {
+	return getStoredPreference(STREAMING_FILTER_STORAGE_KEY, 'all');
+}
+
+// Persists the chosen streaming-availability filter, then re-renders the list.
+export function handleStreamingFilterChange(streamingStatus) {
+	setStoredPreference(STREAMING_FILTER_STORAGE_KEY, streamingStatus);
+	renderHtml();
+}
+
+// Returns the watchlist narrowed by the saved genre, tag, watched-status, and streaming filters.
 export function getFilteredWatchlistArray() {
 	let genre = getStoredGenreFilter();
 	let tag = getStoredTagFilter();
 	let watchedFilter = getStoredWatchedFilter();
+	let streamingFilter = getStoredStreamingFilter();
 
 	return watchlistArray
 		.filter(movie => genre === 'all' || getGenreList(movie.genre).includes(genre))
@@ -372,7 +392,8 @@ export function getFilteredWatchlistArray() {
 			if (watchedFilter === 'watched') return movie.watched === true;
 			if (watchedFilter === 'unwatched') return movie.watched !== true;
 			return true;
-		});
+		})
+		.filter(movie => streamingFilter === 'all' || (movie.streamingProviders ?? []).length > 0);
 }
 
 // Splits a comma-separated genre string into trimmed genre names.

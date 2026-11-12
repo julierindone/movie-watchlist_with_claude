@@ -34,8 +34,8 @@ describe('createMovieObject', () => {
 	});
 });
 
-describe('createMovieObject - tags/userRating defaults', () => {
-	it('defaults tags to an empty array and userRating to null for a normal call', () => {
+describe('createMovieObject - tags/userRating/streamingProviders defaults', () => {
+	it('defaults tags and streamingProviders to an empty array and userRating to null for a normal call', () => {
 		const rawMovie = {
 			Title: 'Say Anything',
 			imdbID: 'tt0098258',
@@ -46,5 +46,6 @@ describe('createMovieObject - tags/userRating defaults', () => {
 
 		expect(result.tags).toEqual([]);
 		expect(result.userRating).toBeNull();
+		expect(result.streamingProviders).toEqual([]);
 	});
 });

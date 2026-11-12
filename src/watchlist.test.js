@@ -13,6 +13,10 @@ vi.mock('./fetch.js', () => ({
 	fetchFromImdbId: vi.fn(),
 }));
 
+vi.mock('./streamingFetch.js', () => ({
+	fetchStreamingProviders: vi.fn(() => Promise.resolve([])),
+}));
+
 vi.mock('./helpers.js', () => ({
 	getSpaceSaver: vi.fn(),
 }));
@@ -20,6 +24,7 @@ vi.mock('./helpers.js', () => ({
 import { resultsArray } from './search.js';
 import { addDetailsToWatchlistItemError, renderHtml } from './render.js';
 import { fetchFromImdbId } from './fetch.js';
+import { fetchStreamingProviders } from './streamingFetch.js';
 import { getSpaceSaver } from './helpers.js';
 import { handleWatchlistIconClick, watchlistArray, onWatchlist } from './watchlist.js';
 
@@ -96,6 +101,41 @@ describe('handleWatchlistIconClick', () => {
 	});
 });
 
+describe('streaming provider fetch wiring', () => {
+	it('fetches and attaches streaming providers when adding a movie via the exact-search path (genre already present)', async () => {
+		// Regression test for the bug where exact-search adds (movie.genre already set)
+		// skipped processWatchlistAdd entirely and so never fetched providers at all.
+		const movie = createFullMovie('tt0098258');
+		resultsArray.push(movie);
+		fetchStreamingProviders.mockResolvedValueOnce(['Disney+']);
+
+		await handleWatchlistIconClick(createFakeIconTarget('tt0098258'));
+
+		expect(fetchFromImdbId).not.toHaveBeenCalled();
+		expect(fetchStreamingProviders).toHaveBeenCalledWith('tt0098258');
+		expect(watchlistArray[0].streamingProviders).toEqual(['Disney+']);
+	});
+
+	it('fetches and attaches streaming providers when adding a movie via the fuzzy-search path (missing genre, needs full OMDb details)', async () => {
+		const movie = createFullMovie('tt0098258');
+		delete movie.genre;
+		resultsArray.push(movie);
+		fetchFromImdbId.mockResolvedValue({
+			Response: 'True',
+			Title: 'Say Anything',
+			imdbID: 'tt0098258',
+			Genre: 'Comedy, Drama, Romance',
+		});
+		fetchStreamingProviders.mockResolvedValueOnce(['Netflix', 'Hulu']);
+
+		await handleWatchlistIconClick(createFakeIconTarget('tt0098258'));
+
+		expect(fetchFromImdbId).toHaveBeenCalledWith('tt0098258');
+		expect(fetchStreamingProviders).toHaveBeenCalledWith('tt0098258');
+		expect(watchlistArray[0].streamingProviders).toEqual(['Netflix', 'Hulu']);
+	});
+});
+
 import { initLocalStorageWatchlist } from './watchlist.js';
 
 describe('initLocalStorageWatchlist', () => {
@@ -105,9 +145,9 @@ describe('initLocalStorageWatchlist', () => {
 
 		initLocalStorageWatchlist();
 
-		// Legacy fixture items lack notes/tags/userRating; initLocalStorageWatchlist
-		// backfills those fields (decision-007), so the expectation must include them.
-		const expectedWatchlist = storedMovies.map(movie => ({ ...movie, notes: '', tags: [], userRating: null }));
+		// Legacy fixture items lack notes/tags/userRating/streamingProviders; initLocalStorageWatchlist
+		// backfills those fields (decision-007, decision-009), so the expectation must include them.
+		const expectedWatchlist = storedMovies.map(movie => ({ ...movie, notes: '', tags: [], userRating: null, streamingProviders: [] }));
 		expect(watchlistArray).toEqual(expectedWatchlist);
 	});
 
@@ -518,6 +558,27 @@ describe('getFilteredWatchlistArray', () => {
 
 		expect(filtered).toEqual([]);
 	});
+
+	it('returns only movies with at least one streaming provider when the streaming filter is active', () => {
+		watchlistArray.push(
+			{ ...fakeMovie('tt1', 'Comedy', true), streamingProviders: ['Netflix'] },
+			{ ...fakeMovie('tt2', 'Drama', true), streamingProviders: [] }
+		);
+		global.localStorage.store.watchlistStreamingFilter = 'available';
+
+		const filtered = getFilteredWatchlistArray();
+
+		expect(filtered.map(m => m.imdbID)).toEqual(['tt1']);
+	});
+
+	it('excludes a watchlist entry with no streamingProviders array at all when the streaming filter is active (invalid/missing input)', () => {
+		watchlistArray.push(fakeMovie('tt1', 'Comedy', true));
+		global.localStorage.store.watchlistStreamingFilter = 'available';
+
+		const filtered = getFilteredWatchlistArray();
+
+		expect(filtered).toEqual([]);
+	});
 });
 
 describe('populateGenreFilterOptions', () => {
@@ -574,6 +635,8 @@ import {
 	getStoredTagFilter,
 	handleTagFilterChange,
 	populateTagFilterOptions,
+	getStoredStreamingFilter,
+	handleStreamingFilterChange,
 } from './watchlist.js';
 
 describe('getStoredTagFilter', () => {
@@ -625,6 +688,58 @@ describe('handleTagFilterChange', () => {
 		handleTagFilterChange(12345);
 
 		expect(getStoredTagFilter()).toBe(12345);
+	});
+});
+
+describe('getStoredStreamingFilter', () => {
+	it('returns the previously saved streaming filter for a normal call', () => {
+		global.localStorage.store.watchlistStreamingFilter = 'available';
+
+		expect(getStoredStreamingFilter()).toBe('available');
+	});
+
+	it('defaults to "all" when no streaming filter has been saved yet (empty/no-match result)', () => {
+		expect(getStoredStreamingFilter()).toBe('all');
+	});
+
+	it('propagates the error when localStorage throws on read', () => {
+		global.localStorage.getItem = vi.fn(() => { throw new Error('storage disabled'); });
+
+		expect(() => getStoredStreamingFilter()).toThrow();
+	});
+
+	it('returns an invalid/unrecognized streaming filter value as-is without validating it', () => {
+		global.localStorage.store.watchlistStreamingFilter = 'not-a-real-status';
+
+		expect(getStoredStreamingFilter()).toBe('not-a-real-status');
+	});
+});
+
+describe('handleStreamingFilterChange', () => {
+	it('persists the chosen streaming filter and re-renders for a normal call', () => {
+		handleStreamingFilterChange('available');
+
+		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlistStreamingFilter', 'available');
+		expect(renderHtml).toHaveBeenCalled();
+		expect(getStoredStreamingFilter()).toBe('available');
+	});
+
+	it('persists "all" the same way when the reset/no-filter option is chosen', () => {
+		handleStreamingFilterChange('all');
+
+		expect(getStoredStreamingFilter()).toBe('all');
+	});
+
+	it('propagates the error when persisting the streaming filter to localStorage fails', () => {
+		global.localStorage.setItem = vi.fn(() => { throw new Error('storage disabled'); });
+
+		expect(() => handleStreamingFilterChange('available')).toThrow();
+	});
+
+	it('stores and returns an invalid/unrecognized value without validating it', () => {
+		handleStreamingFilterChange('sideways');
+
+		expect(getStoredStreamingFilter()).toBe('sideways');
 	});
 });
 

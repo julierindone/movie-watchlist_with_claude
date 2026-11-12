@@ -11,6 +11,8 @@ import {
   handleFilterChange,
   handleWatchedFilterChange,
   getStoredWatchedFilter,
+  handleStreamingFilterChange,
+  getStoredStreamingFilter,
   populateGenreFilterOptions,
   handleNoteChange,
   handleAddTag,
@@ -28,16 +30,18 @@ const sortSelect = document.getElementById('sort-select');
 const genreFilterSelect = document.getElementById('genre-filter-select');
 const watchedFilterSelect = document.getElementById('watched-filter-select');
 const tagFilterSelect = document.getElementById('tag-filter-select');
+const streamingFilterSelect = document.getElementById('streaming-filter-select');
 
 // Check to see if watchlist exists in localStorage and create if it doesn't
 initLocalStorageWatchlist();
 
 if (document.getElementById('watchlist-page')) {
   if (watchlistArray.length > 0) {
-    // Rebuild genre and tag options, then restore the saved sort and watched-filter choices.
+    // Rebuild genre and tag options, then restore the saved sort and watched/streaming-filter choices.
     populateGenreFilterOptions();
     populateTagFilterOptions();
     watchedFilterSelect.value = getStoredWatchedFilter();
+    streamingFilterSelect.value = getStoredStreamingFilter();
     sortSelect.value = getStoredSortPreference();
     handleSortChange(sortSelect.value);
   }
@@ -159,6 +163,12 @@ if (watchedFilterSelect) {
 if (tagFilterSelect) {
   tagFilterSelect.addEventListener('change', () => {
     handleTagFilterChange(tagFilterSelect.value);
+  });
+}
+
+if (streamingFilterSelect) {
+  streamingFilterSelect.addEventListener('change', () => {
+    handleStreamingFilterChange(streamingFilterSelect.value);
   });
 }
 
