@@ -150,5 +150,5 @@ After each subagent returns, check its result against that phase's acceptance cr
 
 - Invoked by: the human, who provides the workflow task.
 - Input format: the feature request and the repo path.
-- Output format: a final summary (what was built, review outcome, test outcome, "plan approved by human at [time]") - written to docs/run-summary.md.
+- Output format: a final summary (what was built, review outcome, test outcome, "plan approved by human at [time]") - written to docs/run-summary.md by the orchestrator itself, via its own `mcp__coursetools__file_write` call. Whatever invoked the orchestrator (human or session) must not write this file on the orchestrator's behalf — that bypasses the tool-scope boundary this role exists to demonstrate.
 - Loops back to: subagents, per the branching logic above.
