@@ -1,11 +1,11 @@
 # Project Memory Index
 
-Last updated: 2026-10-19
+Last updated: 2026-11-11
 Maintained by: Julie Rindone
 
 ## Active entries
 
-- `current-state.md` — What's shipped, what's deliberately deferred, and the one open question blocking related work. Rewritten in place as state changes — no review date, check it every session.
+- `current-state.md` — What's shipped, what's deliberately deferred, and the open questions blocking related work. Rewritten in place as state changes — no review date, check it every session.
 
 - `decisions/decision-001.md` — Records the decision to store watched status as a boolean field on each movie object rather than in a separate watched-items array. Recorded 2026-09-22. Review by 2026-12-21.
 
@@ -22,6 +22,8 @@ Maintained by: Julie Rindone
 - `decisions/decision-007.md` — Records the decision to backfill missing `notes`/`tags` onto legacy watchlist items in `initLocalStorageWatchlist()` and persist immediately, rather than relying solely on read-site `??` fallbacks. The test conflict this created was resolved 2026-10-19 by updating the test's expected fixture. Recorded 2026-09-29. Review by 2026-12-28.
 
 - `decisions/decision-008.md` — Records the decision to track which user-rating dropdown is open via the DOM's `hidden` attribute (no JS "currently open" variable), with a native `<select>` for the 1-10/remove-rating control. Recorded 2026-10-19. Review by 2027-01-17.
+
+- `decisions/decision-009.md` — Records the streaming-provider field shape (array of plain provider-name strings, colocated/backfilled like `tags`), the filter/render wiring, and the TMDb fetch (`src/streamingFetch.js`, `VITE_TMDB_API_KEY`). Also records a post-review fix: the provider fetch call was moved out of `processWatchlistAdd()` into a single unconditional call site in `handleWatchlistIconClick()`, because the old wiring skipped fetching providers entirely on the exact-search add path (`movie.genre` already set). Provider choice is based on moderate-confidence research (search tool was non-functional), not confirmed TMDb docs — flags a human spot-check, a real API key still needed in `.env`, and an unconfirmed JustWatch-attribution requirement as open follow-ups. Recorded 2026-11-10, updated 2026-11-11 (twice). Review by 2027-02-08.
 
 - `../knowledge/coding-standards.md` — Coding standards for this project. Human-maintained, read-only. Last reviewed 2026-09-23.
 
