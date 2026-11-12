@@ -6,6 +6,8 @@ Streaming-availability badge feature (per `docs/prd.md`): a `streamingProviders`
 
 Data source: TMDb, chosen over Watchmode/JustWatch. Confidence caveat: the researcher step's web-search tool was non-functional this run, so the choice and the API request/response shape rest on pre-2026 training knowledge, not a live docs check — flagged in `decisions/decision-009.md` for a human spot-check.
 
+**Auth/rate-limit constraints (human-verified 2026-11-12 against TMDb's live docs, since the researcher's tool can't search):** no approval wait — a key is self-serve from account settings after agreeing to TMDb's terms. Rate limit: TMDb's old 40-requests-per-10-seconds cap was disabled in 2019; current docs only say upper limits sit "somewhere in the 40 requests per second range" and can change, so callers are expected to respect `429` responses rather than a published fixed number — which `src/streamingFetch.js` already does (see `decisions/decision-009.md`).
+
 ## Review outcome
 
 One loop. First pass: 1 critical issue (provider fetch wasn't called on the exact-search add path, since it only fired inside `processWatchlistAdd()`, which exact search skips) + 4 lesser issues. Fixed by moving the fetch to a single unconditional call site in `handleWatchlistIconClick()`. Re-review: 0 blocking issues, 3 low-severity suggestions left open. Gate passed.

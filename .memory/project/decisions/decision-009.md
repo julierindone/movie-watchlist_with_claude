@@ -27,7 +27,7 @@ watch-providers endpoint** as the data source. Implemented in
 `src/streamingFetch.js`, exporting `fetchStreamingProviders(imdbID)`, which:
 1. Calls `GET /find/{imdbID}?external_source=imdb_id&api_key=...` to resolve
    the IMDb ID to a TMDb movie ID.
-2. Calls `GET /movie/{tmdbId}/watch-providers?api_key=...` and reads
+2. Calls `GET /movie/{tmdbId}/watch/providers?api_key=...` and reads
    `results.US.flatrate`, mapping each entry to its `provider_name`.
 3. Normalizes every failure mode (network error/rejection, non-ok response
    at either step, no TMDb match, no `US` region data, no `flatrate` array)
@@ -100,6 +100,24 @@ what's already shipped (badge markup/filter). **A human needs to verify
 TMDb's current attribution requirements and decide whether/how to add
 attribution to the `.streaming-providers` badge row** before this feature
 is considered fully compliant with TMDb's terms of use.
+
+**Update (rate-limit/auth verification, 2026-11-12):** A human-driven check
+against TMDb's actual live documentation (the researcher's tool still can't
+search) confirms the following, closing the PRD's "document current
+auth/rate-limit constraints" acceptance criterion:
+- **Rate limit:** TMDb's hard-coded limit of 40 requests per 10 seconds was
+  disabled on 2019-12-16. TMDb's current rate-limiting docs
+  (developer.themoviedb.org/docs/rate-limiting, checked 2026-11-12) state
+  only that upper limits exist "somewhere in the 40 requests per second
+  range" and that this "could change at any time" — callers are expected to
+  respect any `429` response rather than rely on a fixed published number.
+  `src/streamingFetch.js` already does this (a non-ok response, including
+  429, resolves to `[]` rather than throwing), so no code change was needed.
+- **Auth / key approval:** No approval wait. Per TMDb's getting-started docs
+  (developer.themoviedb.org/docs/getting-started, checked 2026-11-12), a key
+  is self-serve from the account settings page after agreeing to TMDb's
+  terms of use — confirmed in practice when Julie's own key worked
+  immediately.
 
 **Still open / needs a human:** A real `VITE_TMDB_API_KEY` value has not
 been added to `.env` (no real key was available, and the plan explicitly

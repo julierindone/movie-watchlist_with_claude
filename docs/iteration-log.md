@@ -47,6 +47,7 @@
 - Move the provider fetch to a single unconditional call site instead of inside the exact-search-skipped helper (already applied within this run's own reviewer loop — see "What worked").
 - PRD Fidelity: get TMDb's actual current free-tier rate-limit figures (human check, since the researcher tool can't really search) and record them in decision-009.md/run-summary.md — handling 429s in code isn't the same as documenting the limit.
 - Scope & Process Compliance: add a CLAUDE.md orchestrator rule to halt and escalate to the human when a tool's result can't be trusted (e.g. a known placeholder), instead of verifying it with an out-of-scope tool. Also have the orchestrator subagent write docs/run-summary.md itself via its own mcp__coursetools__file_write, not the top-level session's native Write.
+- PRD Fidelity: `fetchStreamingProviders` only reads `movie_results` from TMDb's `/find` response, so any TV series/miniseries (e.g. "The Fall of the House of Usher," "Midnight Mass" — both land entirely in `tv_results`) always resolves to `[]`, confirmed by hand against TMDb's live API. Fix: also check `tv_results` when `movie_results` is empty, and call `/tv/{id}/watch/providers` instead of `/movie/{id}/watch/providers` for a TV match.
 
 #### Changes made:
 - Fix 1 (halt-and-escalate on untrustworthy tool results): b5e5b2c — agent: orchestrator.md v1.2.0
