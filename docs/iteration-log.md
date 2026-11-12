@@ -50,6 +50,7 @@
 
 #### Changes made:
 - Fix 1 (halt-and-escalate on untrustworthy tool results): b5e5b2c — agent: orchestrator.md v1.2.0
+- Fix 2 (orchestrator writes its own run-summary via its scoped tool, not the invoking session): 8582fc3 — agent: orchestrator.md v1.2.1
 
 ---
 
