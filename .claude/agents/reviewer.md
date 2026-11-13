@@ -16,7 +16,7 @@ disallowedTools:
   - mcp__coursetools__web_search
   - Agent
 autonomy: high
-version: 1.2.0
+version: 1.2.1
 ---
 
 ## Instructions
@@ -54,7 +54,8 @@ Return a structured report. Do not edit or write any files.
 - Output format: a subagent-to-orchestrator result document containing the
   structured review report — each issue labeled Critical, Warning, or
   Suggestion, with a fix example for every Critical and Warning item.
-- Loops back to: nothing on its own. If this report lists more than three
-  issues, the orchestrator loops back to the Implementer with the review
-  report as input, then re-invokes the Reviewer; otherwise the orchestrator
-  proceeds to the Tester.
+- Loops back to: nothing on its own. If this report lists even one unresolved
+  Critical/high-severity issue (regardless of total count), or more than
+  three issues of any severity, the orchestrator loops back to the
+  Implementer with the review report as input, then re-invokes the Reviewer;
+  otherwise the orchestrator proceeds to the Tester.

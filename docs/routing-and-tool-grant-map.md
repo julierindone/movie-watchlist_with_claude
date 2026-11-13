@@ -6,6 +6,16 @@ This map is the design decision of record. Agent definitions in `.claude/agents/
 
 Tools are provided by the `coursetools` MCP server (registered in `.mcp.json`, implemented in `mcp/coursetools_server.py`). Every tool call is gated server-side by a role argument checked against `mcp/roles.allowlist.json` — a call from a role not on a tool's allow-list fails authorization even if the caller's own agent definition lists that tool. The one exception is `Agent` (used only by the orchestrator, to invoke subagents): it has no MCP equivalent and stays a native Claude Code tool.
 
+## Evaluation and failure routing
+
+A tool grant only matters if the orchestrator actually checks results against it and routes failures correctly. After each role returns, the orchestrator evaluates the result against that phase's acceptance criteria before advancing:
+
+- **Loop:** an unresolved Critical/High reviewer issue (regardless of count), more than three reviewer issues of any severity, or any failing test — sends the result back to the `implementer`, then re-runs the gating role.
+- **Skip:** a plan stating "no code change required" skips the `implementer` entirely.
+- **Halt and escalate:** the same phase failing its gate twice in a row, or a tool result that can't be trusted as genuine (e.g. a placeholder/simulated tool), stops the run and hands it to the human instead of advancing or self-verifying out of scope.
+
+Full branching logic lives in `CLAUDE.md`/`orchestrator.md`; see `orchestration-diagram.md`'s "Evaluation gate and failure routing" section for how it maps onto the handoff sequence above.
+
 ## Role grants
 
 | Role | Receives | Produces | Granted | Denied (reason) | Isolation reason | Autonomy |
