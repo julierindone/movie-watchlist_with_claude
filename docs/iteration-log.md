@@ -11,6 +11,18 @@
 
 ---
 
+## Run 0b --- Tool-scope verification, live call (follow-up to Run 0)
+
+- Date: 2026-11-13
+- Role tested: implementer (agent version 1.6.0)
+- Tool attempted: mcp__coursetools__task_tracker, called live with role: "implementer"
+- Expected: denied (task_tracker isn't in the implementer's tool grant)
+- Result: live call made and rejected by the server itself:
+  `Error executing tool task_tracker: Authorization error: role 'implementer' is not on the allow-list for task_tracker. Allowed roles: none.`
+- Conclusion: the denial is enforced by `mcp/coursetools_server.py`'s own `authorize()` check, not just Claude Code stripping the tool from the agent definition — a genuine server-side rejection, not a scope-based refusal. This supersedes Run 0's static-check conclusion with live evidence; Run 0 is left as-is above, not edited.
+
+---
+
 ## Run 001 | 11/11/2026 | Baseline
 - **Agent/Tool used:** Orchestrator pipeline (orchestrator 1.1.0 -> planner 1.1.0 -> implementer 1.6.0 -> reviewer 1.2.0 -> tester 1.1.0, researcher 1.1.0 invoked on-demand)
 - **Task:** Build streaming-availability badge feature per docs/prd.md
