@@ -40,15 +40,16 @@ Invoke the subagents in this order, passing the named input to each:
 3. reviewer receives: modified files
 4. tester receives: modified files
 
-6. The `orchestrator` invokes the `planner` with `PRD.md`.
-7. **After human approval:** The `orchestrator` sends the resulting plan and file list to the `implementer`.
-8. If the `implementer` has a question in need of research:
-   1. The `implementer` sends the question to the `orchestrator`.
-   2. The `orchestrator` sends it to the `researcher`.
-   3. The `researcher` researches online and sends its findings to the `orchestrator`.
-   4.  The `orchestrator` passes the findings to the `implementer`.
-9. The `orchestrator` sends modified and/or new files to the `reviewer`.
-10. The `orchestrator` sends all source files to the `tester`.
+5. The `orchestrator` invokes the `planner` with `docs/prd.md`.
+6. **After human approval:** The `orchestrator` sends the resulting plan and file list to the `implementer`.
+7. If the `implementer` has a question in need of research:
+  1. The `implementer` sends the question to the `orchestrator`.
+  2. The `orchestrator` sends it to the `researcher`.
+  3. The `researcher` researches online and sends its findings to the `orchestrator`.
+  4.  The `orchestrator` passes the findings to the `implementer`.
+8. The `orchestrator` sends modified and/or new files to the `reviewer`.
+9. The `orchestrator` sends all source files to the `tester`.
+
 ### Evaluation gate
 
 After each subagent returns, check its result against that phase's acceptance criteria BEFORE invoking the next role. Pass forward only a result that meets the criteria. If it does not, apply the branching logic below.
