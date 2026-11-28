@@ -103,7 +103,7 @@ Alternative implemented: `semantic`
 The core path uses paragraph chunking because it is simple, fast, and stable for the included short corpus. Semantic chunking is available with:
 
 ```bash
-python3 mcp-servers/retrieval/server.py --port 8002 --chunking semantic
+python3 mcp/retrieval/server.py --port 8002 --chunking semantic
 ```
 
 Semantic chunking can improve precision for multi-topic documents, but it is slower because it embeds every sentence during indexing and adds a boundary-threshold tuning knob. Use `scripts/run-retrieval-comparison.sh` and update `docs/retrieval-quality-report.md` before changing the default.

@@ -8,10 +8,10 @@ BOUNDARY_THRESHOLD="${BOUNDARY_THRESHOLD:-0.75}"
 
 mkdir -p /memory /memory/reference
 
-python3 mcp-servers/storage/server.py --port "$STORAGE_PORT" &
+python3 mcp/storage/server.py --port "$STORAGE_PORT" &
 STORAGE_PID=$!
 
-python3 mcp-servers/retrieval/server.py \
+python3 mcp/retrieval/server.py \
   --port "$RETRIEVAL_PORT" \
   --chunking "$CHUNKING" \
   --boundary-threshold "$BOUNDARY_THRESHOLD" &
