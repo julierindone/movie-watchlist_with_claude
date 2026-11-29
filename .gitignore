@@ -1,7 +1,7 @@
 .vscode
 .env
 _Notes*
-
+**/__pycache__/
 node_modules/
 coverage/
 
