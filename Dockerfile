@@ -2,6 +2,10 @@ FROM node:24-slim
 
 WORKDIR /workspace
 
+# Bind servers (e.g. the MCP inspector) to all interfaces by default, so
+# Docker's port mapping can reach them without having to set HOST manually.
+ENV HOST=0.0.0.0
+
 RUN apt-get update && apt-get install -y \
     curl \
     git \
@@ -12,8 +16,10 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python
+# fastmcp, starlette, sqlite-vec, and sentence-transformers back mcp/storage/server.py
+# and mcp/retrieval/server.py; "mcp<2" is the separate SDK coursetools_server.py uses.
 RUN apt-get update && apt-get install -y python3 python3-pip python-is-python3 && \
-    pip3 install --break-system-packages "mcp<2"
+    pip3 install --break-system-packages "mcp<2" fastmcp starlette sqlite-vec sentence-transformers
 
 # Install Claude Code
 RUN npm install -g @anthropic-ai/claude-code
