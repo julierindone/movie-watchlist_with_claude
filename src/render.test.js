@@ -141,7 +141,7 @@ describe('generateWatchlistHtml', () => {
 		expect(mainWrapper.innerHTML).toContain('data-tag="weekend"');
 	});
 
-	it('renders the tag entry input but no tag chips for a watchlist entry with an empty tags array (empty/no-match result)', () => {
+	it('renders the tag entry input (wired to the shared tag-datalist for autocomplete) but no tag chips for a watchlist entry with an empty tags array (empty/no-match result)', () => {
 		watchlistArray.push(createFakeMovie({ tags: [] }));
 
 		generateWatchlistHtml();
@@ -149,6 +149,7 @@ describe('generateWatchlistHtml', () => {
 		expect(mainWrapper.innerHTML).not.toContain('tag-chip"');
 		expect(mainWrapper.innerHTML).toContain('tag-input');
 		expect(mainWrapper.innerHTML).toContain('add a tag');
+		expect(mainWrapper.innerHTML).toContain('list="tag-datalist"');
 	});
 
 	it('escapes each tag\'s raw text through escapeHtml before rendering its chip', () => {

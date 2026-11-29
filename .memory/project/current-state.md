@@ -1,10 +1,11 @@
 # Current State
 
-Last updated: 2026-11-11
+Last updated: 2026-11-29
 Rewritten in place, not appended to — see `docs/memory-architecture.md` for why.
 
 ## Shipped
 
+- Tag-entry autocomplete: a shared `<datalist id="tag-datalist">` (outside `#main-wrapper` so it survives re-renders) suggests tags already used elsewhere in the watchlist, wired via each card's tag `<input>`'s `list` attribute. Rebuilt from the existing `populateTagFilterOptions()` (no new call site), which changed from one shared early-return guard to two independent per-element guards so the datalist and the tag-filter `<select>` update independently. See `decisions/decision-011.md`.
 - Sort (title/date/rating) and genre filter — Lesson 2
 - Watched-status: `watched` boolean field, eye icon on watchlist cards, persists in localStorage — Lesson 3 Activation Exercise
 - Watched-status filter dropdown on the watchlist page (`watchlist.html:50`, `src/watchlist.js:341-373`) — commit `fcc3eca`. (Line numbers corrected 2026-11-06 after a fresh-session check found they'd drifted as the file grew with later features — see iteration log Run 003.)
@@ -27,6 +28,7 @@ Rewritten in place, not appended to — see `docs/memory-architecture.md` for wh
 - The TMDb choice and request/response shape in `src/streamingFetch.js` are based on moderate-confidence research (the researcher's web-search tool was non-functional for this query, so it answered from training knowledge only). A human should spot-check the real TMDb API docs and correct the code if the shape differs. See `decisions/decision-009.md`.
 - No real `VITE_TMDB_API_KEY` value exists in `.env` yet (none was available, and fabricating one is disallowed). Every `fetchStreamingProviders` call will fail auth and resolve to `[]` until a human adds a real key.
 - Unconfirmed: TMDb's provider data may carry a JustWatch attribution requirement for UI display. Not actioned this pass (no CSS/UI change authorized beyond what's shipped) — a human should confirm and decide separately.
+- **Security:** `buildTagOptionsHtml()` in `src/watchlist.js` (the tag-filter `<select>`, `decisions/decision-006.md`) interpolates user-typed tag text into `<option value="${tag}">${tag}</option>` with no escaping — a tag like `foo" onmouseover="alert(1)` creates a live attribute-breakout, an actual stored XSS, not theoretical. Found 2026-11-29 during review of the tag-autocomplete PR (`decisions/decision-011.md`), which added proper `escapeHtml()` use to a sibling function on the same data but didn't touch this pre-existing one. Deliberately logged as a follow-up rather than fixed in that PR (human's call, to keep that PR's scope to the autocomplete feature) — needs its own fix: escape `tag` the same way `buildTagDatalistOptionsHtml()` and `generateTagChipHtml()` already do.
 
 ## Known limitation, accepted
 

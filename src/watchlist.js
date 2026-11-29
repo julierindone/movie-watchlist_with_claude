@@ -3,7 +3,7 @@ import { addDetailsToWatchlistItemError, renderHtml } from "./render.js";
 import { createMovieObject } from "./normalize.js";
 import { fetchFromImdbId } from "./fetch.js";
 import { fetchStreamingProviders } from "./streamingFetch.js";
-import { getSpaceSaver, getStoredPreference, setStoredPreference } from "./helpers.js";
+import { getSpaceSaver, getStoredPreference, setStoredPreference, escapeHtml } from "./helpers.js";
 export let watchlistArray = [];
 
 // Key used to persist the chosen watchlist sort order.
@@ -437,19 +437,27 @@ function getAvailableTags() {
 	return [...new Set(allTags)].sort();
 }
 
-// Rebuilds the tag filter dropdown from tags in the watchlist.
+// Rebuilds the tag filter dropdown and the tag-entry autocomplete datalist from
+// tags in the watchlist. The two elements are guarded independently so either
+// can be absent (e.g. page without one of them) without affecting the other.
 export function populateTagFilterOptions() {
-	let filterSelect = document.getElementById('tag-filter-select');
-	if (!filterSelect) return;
-
 	let availableTags = getAvailableTags();
-	filterSelect.innerHTML = buildTagOptionsHtml(availableTags);
 
-	// Fall back to "all" if the saved tag no longer exists in the list.
-	let storedTag = getStoredTagFilter();
-	let validTag = availableTags.includes(storedTag) ? storedTag : 'all';
-	filterSelect.value = validTag;
-	setStoredPreference(TAG_FILTER_STORAGE_KEY, validTag);
+	let filterSelect = document.getElementById('tag-filter-select');
+	if (filterSelect) {
+		filterSelect.innerHTML = buildTagOptionsHtml(availableTags);
+
+		// Fall back to "all" if the saved tag no longer exists in the list.
+		let storedTag = getStoredTagFilter();
+		let validTag = availableTags.includes(storedTag) ? storedTag : 'all';
+		filterSelect.value = validTag;
+		setStoredPreference(TAG_FILTER_STORAGE_KEY, validTag);
+	}
+
+	let tagDatalist = document.getElementById('tag-datalist');
+	if (tagDatalist) {
+		tagDatalist.innerHTML = buildTagDatalistOptionsHtml(availableTags);
+	}
 }
 
 // Builds the <option> markup for the tag filter dropdown.
@@ -459,6 +467,12 @@ function buildTagOptionsHtml(tags) {
 		optionsHtml += `<option value="${tag}">${tag}</option>`;
 	});
 	return optionsHtml;
+}
+
+// Builds the <option> markup for the tag-entry autocomplete datalist, escaped
+// to allow safe innerHTML use (user-typed tags, unlike genres).
+function buildTagDatalistOptionsHtml(tags) {
+	return tags.map(tag => `<option value="${escapeHtml(tag)}"></option>`).join('');
 }
 
 function getResultsIndex(movieImdbID) {

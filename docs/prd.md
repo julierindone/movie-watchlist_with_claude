@@ -1,33 +1,28 @@
 # Product Requirements Document
-version: 1.1.0
+version: 1.3.0
 
 ## Description
-Show which streaming services currently carry each watchlist title, so users know where to watch it without leaving the page.
+When typing in a tag-entry input on a watchlist card, suggest tags already used elsewhere in the watchlist (e.g. "Mike Flanagan"), so the user isn't retyping the same tag from scratch on every item.
 
 ## Trigger
-A developer invokes `claude "build feature detailed in docs/prd.md"` from the repo root. The workflow is initiated manually; there is no automated hook. The repository folder must be present and accessible in the working directory when the agent is invoked.
+A developer invokes the orchestrator with this PRD. The workflow is initiated manually; there is no automated hook.
 
 ## Actions
-1. Read fetch.js, normalize.js, watchlist.js, and render.js to understand the existing per-movie field conventions (colocated field on the movie object, backfill for legacy items, OMDb fetch helper pattern).
-2. OMDb's API does not return streaming-provider data. Before implementing, determine the current best option for retrieving it — evaluate currently available third-party sources (e.g. TMDb's watch-providers endpoint, Watchmode, JustWatch), including each one's current authentication requirements, free-tier rate limits, and whether a key is obtainable without an approval wait. This choice materially affects feasibility within this exercise, so if genuinely uncertain, raise it as an open question rather than guessing.
-3. Add a `streamingProviders` field to the movie object (default `[]`), populated following the same colocated-field/backfill convention as `watched`, `notes`, `tags`, `userRating`.
-4. Render a row of provider badges on each watchlist card, in a new `div` with class `streaming-providers`, below the existing tags row.
-   - If no providers are currently available for a title, show the text "Not currently available to stream."
-5. Add a "streaming available" filter option, alongside the existing genre/tag/watched filters, that narrows the list to movies with at least one current provider.
+1. Read `src/watchlist.js` (`getUniqueTags()`-style helper already used to build the tag-filter dropdown, `handleAddTag`) and `src/render.js` (`generateTagsHtml`, the existing `<input class="tag-input">` markup) to understand the existing tag conventions before changing anything.
+2. Render one shared `<datalist>` of all unique tags currently in the watchlist (reusing the existing helper that already computes this for the tag-filter dropdown — do not duplicate that logic), and wire each per-card tag `<input>`'s `list` attribute to it via `id`.
+3. The datalist must be rebuilt whenever the set of tags in the watchlist changes (a tag added or removed), the same way the tag-filter dropdown is already rebuilt today — reuse that existing refresh call site rather than adding a second one.
+4. This is native-browser autocomplete (`<datalist>`/`list`), not a custom dropdown widget — matching this project's existing preference for native controls (the user-rating `<select>`, the tag-filter `<select>`). No new library.
 
 ## Decision Events
-- If the chosen provider source requires an API key, document where it's read from (e.g. `import.meta.env`), following the same pattern as `VITE_OMDB_API_KEY`.
-- A title with no matching provider data should be treated the same as "no providers," not as an error.
-- Provider list reflects subscription/ad-supported options only for this pass; rent/buy-only listings are out of scope.
+- Suggestions are scoped to tags that exist anywhere in the current watchlist, not scoped per-movie or per-genre.
+- Selecting a suggestion does not auto-submit the tag; the existing "add" button/flow is unchanged — the datalist only fills the input's text.
 
 ## Non-goals / Future plans
-- No region/locale selection yet — assume a single default region for now.
-- Rent/buy pricing display is out of scope for this pass.
-- Caching/refresh strategy for stale provider data is not addressed here.
+- No fuzzy/typo-tolerant matching beyond what the browser's native `<datalist>` filtering already provides.
+- No tag rename/merge tooling (e.g. fixing "mike flanagan" vs "Mike Flanagan" as separate tags) — out of scope for this pass.
 
 ## Acceptance Criteria
-- Each watchlist card shows either its current streaming providers or a clear "not currently available" message.
-- The data source chosen, and its current auth/rate-limit constraints, are documented in the run summary.
-- A working "streaming available" filter narrows the watchlist to titles with at least one provider.
-- The filter control is keyboard-accessible.
-- Existing tests continue to pass.
+- Typing in any tag-entry input on a watchlist card shows a native suggestion list of tags already used elsewhere in the watchlist.
+- Adding a brand-new tag (not in any existing item) still works exactly as before.
+- The suggestion list reflects a newly-added tag the next time any tag input is focused (not necessarily live mid-keystroke across other open cards).
+- Existing tests continue to pass, and new tests cover the datalist being populated from existing tags and updating after a tag is added.

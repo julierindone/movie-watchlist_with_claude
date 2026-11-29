@@ -57,6 +57,8 @@
 					<select id="tag-filter-select" name="tag-filter-select">
 						<option value="all">All Tags</option>
 					</select>
+					<!-- options are populated in JS from the current watchlist; kept outside #main-wrapper so it survives full re-renders of generateWatchlistHtml() -->
+					<datalist id="tag-datalist"></datalist>
 					<label for="streaming-filter-select">Filter by streaming availability:</label>
 					<select id="streaming-filter-select" name="streaming-filter-select">
 						<option value="all">All</option>

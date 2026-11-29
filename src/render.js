@@ -214,7 +214,7 @@ function generateTagsHtml(movie) {
 			<label class="tags-label" for="tag-input-${movie.imdbID}">tags:</label>
 			<div class="tag-chip-list">${chipsHtml}</div>
 			<div class="tag-entry">
-				<input type="text" class="tag-input" id="tag-input-${movie.imdbID}" data-imdb-id="${movie.imdbID}" placeholder="add a tag">
+				<input type="text" class="tag-input" id="tag-input-${movie.imdbID}" data-imdb-id="${movie.imdbID}" placeholder="add a tag" list="tag-datalist">
 				<button type="button" class="tag-add-btn" data-imdb-id="${movie.imdbID}">add</button>
 			</div>
 		</div>`;

@@ -748,6 +748,10 @@ describe('populateTagFilterOptions', () => {
 		return { innerHTML: '', value: '' };
 	}
 
+	function createFakeDatalist() {
+		return { innerHTML: '' };
+	}
+
 	it('builds the tag dropdown from tags present in the watchlist and restores a still-valid saved tag for a normal call', () => {
 		watchlistArray.push({ ...createFullMovie('tt1'), tags: ['classic', 'weekend'] }, { imdbID: 'tt2', tags: ['weekend'] });
 		const filterSelect = createFakeSelect();
@@ -798,6 +802,41 @@ describe('populateTagFilterOptions', () => {
 
 		expect(filterSelect.innerHTML).toBe('<option value="all">All Tags</option>');
 		expect(filterSelect.value).toBe('all');
+	});
+
+	it('populates the tag-entry autocomplete datalist with an <option> for each tag present in the watchlist for a normal call', () => {
+		watchlistArray.push({ ...createFullMovie('tt1'), tags: ['classic', 'weekend'] });
+		const tagDatalist = createFakeDatalist();
+		global.document.getElementById = vi.fn(id => (id === 'tag-datalist' ? tagDatalist : null));
+
+		populateTagFilterOptions();
+
+		expect(tagDatalist.innerHTML).toContain('<option value="classic">');
+		expect(tagDatalist.innerHTML).toContain('<option value="weekend">');
+	});
+
+	it('updates the tag-entry autocomplete datalist after a new tag is added to a movie', () => {
+		const movie = createFullMovie('tt1');
+		watchlistArray.push(movie);
+		const tagDatalist = createFakeDatalist();
+		global.document.getElementById = vi.fn(id => (id === 'tag-datalist' ? tagDatalist : null));
+
+		populateTagFilterOptions();
+		expect(tagDatalist.innerHTML).toBe('');
+
+		movie.tags = ['new-tag'];
+		populateTagFilterOptions();
+
+		expect(tagDatalist.innerHTML).toContain('<option value="new-tag">');
+	});
+
+	it('still updates the tag filter dropdown and does not throw when only the tag-entry datalist element is absent from the DOM (e.g. a page without it)', () => {
+		watchlistArray.push({ ...createFullMovie('tt1'), tags: ['classic'] });
+		const filterSelect = createFakeSelect();
+		global.document.getElementById = vi.fn(id => (id === 'tag-filter-select' ? filterSelect : null));
+
+		expect(() => populateTagFilterOptions()).not.toThrow();
+		expect(filterSelect.innerHTML).toContain('classic');
 	});
 });
 
