@@ -10,3 +10,7 @@ course-text-errata.md
 
 # Settings
 .claude/settings.local.json
+
+# Storage MCP server run-time data (curated corpus/design docs are tracked; this isn't)
+.memory/storage.db
+.memory/storage-audit.log

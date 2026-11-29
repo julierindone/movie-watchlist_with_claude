@@ -96,6 +96,7 @@ Parameters:
 
 - `project_id` (`str`, required)
 - `entry_id` (`str`, required)
+- `calling_role` (`str`, optional): defaults to `unknown`.
 
 Validation:
 
@@ -129,6 +130,7 @@ Parameters:
 
 - `project_id` (`str`, required)
 - `entry_type` (`str`, optional): narrows the list to one category.
+- `calling_role` (`str`, optional): defaults to `unknown`.
 
 Validation:
 
@@ -211,3 +213,5 @@ Audit:
 - `list_entries` is intentionally metadata-only.
 - Deletes are soft deletes so record history and audit evidence survive.
 - The server records `calling_role` supplied by the caller. The orchestrator or harness should ensure every subagent passes its role name.
+- Access is gated by dedicated `storage_read`/`storage_write` rosters in `mcp/roles.allowlist.json`, scoped to this server's own responsibility — not reused from the unrelated `file_read`/`file_write` rosters that gate the coursetools file-access tool.
+- This server never accepts writes above `internal` (see Classification rules), so unlike the retrieval server it needs no per-role classification ceiling — role gating alone is sufficient here.

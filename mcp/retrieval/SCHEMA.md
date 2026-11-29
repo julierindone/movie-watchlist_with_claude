@@ -49,8 +49,9 @@ Parameters:
 - `query` (`str`, required): search text, phrased the way an agent would ask it.
 - `project_id` (`str`, required): only this project's documents are searched; must match `^[A-Za-z0-9-]+$`.
 - `top_k` (`int`, optional, default `3`): maximum number of results to return; must be between 1 and 20.
-- `classification_ceiling` (`str`, optional, default `internal`): highest classification a result may carry; one of `public`, `internal`, `confidential`, `secret`.
+- `classification_ceiling` (`str`, optional, default `internal`): highest classification a result may carry; one of `public`, `internal`, `confidential`, `secret`. Can only narrow the caller's own grant below; see Role-based ceiling enforcement.
 - `metadata_filters` (`dict`, optional): additional narrowing. Supported key: `doc_type`.
+- `calling_role` (`str`, optional, default `unknown`): role name supplied by the caller. A role with no grant in `mcp/retrieval/roles.ceiling.json` is denied entirely, not clamped to a default.
 
 Returns:
 
@@ -88,7 +89,13 @@ The server filters out documents above the supplied ceiling before returning res
 
 For example, a caller with `classification_ceiling="internal"` can receive `public` and `internal` documents, but never `confidential` or `secret` documents.
 
-In this project's agent definitions, each granted role is pinned to an `internal` ceiling so the agent cannot widen its own access by passing a higher value.
+## Role-based ceiling enforcement
+
+`retrieve` requires `calling_role`. The server looks up the caller's maximum ceiling in `mcp/retrieval/roles.ceiling.json` (role name → classification string) and uses `min(requested ceiling, role's granted ceiling)` as the effective ceiling for every filter in that call.
+
+- A role absent from the map is denied outright (`PermissionError`) — it is not silently clamped to `public`.
+- A role present in the map cannot widen its own access by passing a higher `classification_ceiling` than it was granted; it can only narrow it further.
+- This mapping is a separate grant from `mcp/roles.allowlist.json`, which gates an unrelated coursetools file-access tool — retrieval access is scoped and justified on its own.
 
 ## Citation enforcement
 

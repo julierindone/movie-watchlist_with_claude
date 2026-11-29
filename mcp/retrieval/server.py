@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sqlite3
@@ -25,7 +26,28 @@ CLASSIFICATION_ORDER = ["public", "internal", "confidential", "secret"]
 FALLBACK_CLASSIFICATION = "secret"
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
+# Per-role maximum classification ceiling. Not reused from mcp/roles.allowlist.json
+# (that file gates an unrelated coursetools file-access tool) — this is retrieval's
+# own grant, deliberately scoped to the roles that actually need it. A role absent
+# from this map is denied outright, not silently clamped to public.
+ROLE_CEILINGS_PATH = Path(
+    os.getenv("RETRIEVAL_ROLE_CEILINGS", "mcp/retrieval/roles.ceiling.json")
+)
+DEFAULT_ROLE_CEILINGS: dict[str, str] = {
+    "planner": "internal",
+    "reviewer": "internal",
+}
+
 mcp = FastMCP("retrieval")
+
+
+def load_role_ceilings() -> dict[str, str]:
+    if ROLE_CEILINGS_PATH.exists():
+        return json.loads(ROLE_CEILINGS_PATH.read_text(encoding="utf-8"))
+    return DEFAULT_ROLE_CEILINGS
+
+
+ROLE_CEILINGS = load_role_ceilings()
 
 
 def validate_project_id(project_id: str) -> None:
@@ -45,6 +67,17 @@ def validate_ceiling(classification_ceiling: str) -> None:
         raise ValueError(
             f"classification_ceiling must be one of {CLASSIFICATION_ORDER}"
         )
+
+
+def authorize_role(calling_role: str) -> int:
+    """Look up the caller's max ceiling rank. Unknown roles are denied, not clamped."""
+    role_ceiling = ROLE_CEILINGS.get(calling_role)
+    if role_ceiling is None:
+        raise PermissionError(
+            f"Authorization error: role '{calling_role}' has no retrieval grant. "
+            f"Granted roles: {sorted(ROLE_CEILINGS) or 'none'}."
+        )
+    return rank(role_ceiling)
 
 
 def validate_metadata_filters(filters: dict) -> None:
@@ -270,6 +303,7 @@ def retrieve(
     top_k: int = 3,
     classification_ceiling: str = DEFAULT_CEILING,
     metadata_filters: dict | None = None,
+    calling_role: str = "unknown",
 ) -> list[dict]:
     """Search the reference corpus by meaning within project and classification bounds."""
     if not isinstance(query, str) or not query.strip():
@@ -281,7 +315,10 @@ def retrieve(
 
     filters = metadata_filters or {}
     validate_metadata_filters(filters)
-    ceiling_rank = rank(classification_ceiling)
+    role_max_rank = authorize_role(calling_role)
+    # The caller's requested ceiling can only narrow its own grant, never widen it —
+    # a role cannot self-declare a higher classification_ceiling than it's been given.
+    ceiling_rank = min(rank(classification_ceiling), role_max_rank)
     pool_size = max(top_k * 5, 20)
     query_vector = sqlite_vec.serialize_float32(embed(query))
 

@@ -5,5 +5,7 @@
   "shell": [],
   "test_runner": ["tester"],
   "task_tracker": [],
-  "web_search": ["researcher"]
+  "web_search": ["researcher"],
+  "storage_read": ["orchestrator"],
+  "storage_write": ["implementer"]
 }

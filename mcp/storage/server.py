@@ -21,15 +21,15 @@ ALLOWED_CLASSIFICATIONS = {"public", "internal", "confidential", "secret"}
 WRITE_CLASSIFICATIONS = {"public", "internal"}
 PROJECT_ID_PATTERN = re.compile(r"^[A-Za-z0-9-]+$")
 
-# Role allowances mirror mcp/roles.allowlist.json, the same file the coursetools
-# server uses to gate mcp__coursetools__file_read / mcp__coursetools__file_write
-# for this orchestration's agents (see .claude/agents/*.md). Reads here reuse the
-# file_read roster; writes (including update/delete) reuse the file_write roster.
+# Dedicated storage rosters, in the same file as the unrelated coursetools
+# file_read/file_write keys but under their own keys — storage access is granted
+# per this server's own responsibility, not by reusing a roster meant for a
+# different tool. A role absent from a roster is denied that operation entirely.
 ALLOWLIST_PATH = Path(os.getenv("STORAGE_ALLOWLIST", "mcp/roles.allowlist.json"))
 
 DEFAULT_ALLOWLIST: dict[str, list[str]] = {
-    "file_read": ["planner", "implementer", "reviewer", "tester", "orchestrator"],
-    "file_write": ["implementer", "orchestrator"],
+    "storage_read": ["orchestrator"],
+    "storage_write": ["implementer"],
 }
 
 READ_OPS = {"read_entry", "list_entries"}
@@ -50,13 +50,14 @@ mcp = FastMCP("storage")
 def authorize(tool_name: str, calling_role: str) -> None:
     """Gate a storage operation by the caller's declared role.
 
-    Reads are gated by the same roster as mcp__coursetools__file_read;
-    writes/updates/deletes by the same roster as mcp__coursetools__file_write.
+    Reads are gated by the storage_read roster; writes/updates/deletes by the
+    storage_write roster — both dedicated to this server, not shared with any
+    other tool's access roster.
     """
     if tool_name in READ_OPS:
-        allowed_roles = ALLOWLIST.get("file_read", [])
+        allowed_roles = ALLOWLIST.get("storage_read", [])
     elif tool_name in WRITE_OPS:
-        allowed_roles = ALLOWLIST.get("file_write", [])
+        allowed_roles = ALLOWLIST.get("storage_write", [])
     else:
         allowed_roles = []
 
