@@ -7,6 +7,14 @@
         "/workspace/mcp/coursetools_server.py"
       ],
       "env": {}
+    },
+    "storage": {
+      "type": "http",
+      "url": "http://localhost:8001/mcp"
+    },
+    "retrieval": {
+      "type": "http",
+      "url": "http://localhost:8002/mcp"
     }
   }
 }
