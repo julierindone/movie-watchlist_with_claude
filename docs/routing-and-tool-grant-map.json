@@ -1,8 +1,8 @@
 {
-  "planner": ["mcp__coursetools__file_read", "mcp__coursetools__codebase_search"],
-  "implementer": ["mcp__coursetools__file_read", "mcp__coursetools__file_write", "mcp__coursetools__codebase_search"],
-  "reviewer": ["mcp__coursetools__file_read", "mcp__coursetools__codebase_search"],
+  "planner": ["mcp__coursetools__file_read", "mcp__coursetools__codebase_search", "mcp__retrieval__retrieve"],
+  "implementer": ["mcp__coursetools__file_read", "mcp__coursetools__file_write", "mcp__coursetools__codebase_search", "mcp__storage__write_entry"],
+  "reviewer": ["mcp__coursetools__file_read", "mcp__coursetools__codebase_search", "mcp__retrieval__retrieve"],
   "tester": ["mcp__coursetools__file_read", "mcp__coursetools__test_runner"],
   "researcher": ["mcp__coursetools__web_search"],
-  "orchestrator": ["mcp__coursetools__file_read", "mcp__coursetools__file_write", "Agent"]
+  "orchestrator": ["mcp__coursetools__file_read", "mcp__coursetools__file_write", "mcp__storage__read_entry", "mcp__storage__list_entries", "Agent"]
 }

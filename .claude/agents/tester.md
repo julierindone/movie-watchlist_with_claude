@@ -14,9 +14,15 @@ disallowedTools:
   - mcp__coursetools__shell
   - mcp__coursetools__task_tracker
   - mcp__coursetools__web_search
+  - mcp__retrieval__retrieve
+  - mcp__storage__write_entry
+  - mcp__storage__read_entry
+  - mcp__storage__list_entries
+  - mcp__storage__update_entry
+  - mcp__storage__delete_entry
   - Agent
 autonomy: medium
-version: 1.1.0
+version: 1.2.0
 ---
 
 # Tester
@@ -37,6 +43,8 @@ When invoked:
 4. Do not modify any file to make a failing test pass.
 5. If the test suite itself cannot run (environment or tooling issue),
    report that clearly as a blocker rather than as a pass or fail.
+
+You have no storage or retrieval grant of any kind. Your responsibility is mechanical pass/fail against the test suite you're handed — evaluating against standards or prior lessons is the Reviewer's job, not yours.
 
 ## Orchestration context
 

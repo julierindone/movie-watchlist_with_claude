@@ -38,9 +38,34 @@ Cross-role check:
 
 Alternative considered: letting the Implementer call `mcp__coursetools__web_search` directly when it hits a question, instead of routing through the orchestrator to the Researcher. Ruled out because the hop through the orchestrator is what makes a research detour visible in the run summary — a silent, self-served search would leave no trace of what the Implementer looked up or why.
 
+## Storage and retrieval MCP grants (Exercise 1 — Lessons Learned)
+
+Exercise 1 adds a second grant surface alongside the coursetools table above: the `storage` server (`mcp__storage__*`, port 8001) and the `retrieval` server (`mcp__retrieval__retrieve`, port 8002), both scoped to `project_id: "proj-lessons"`. Each is gated independently, by its own server, not by `mcp/roles.allowlist.json`'s `file_read`/`file_write` rosters:
+
+- `retrieval`'s `retrieve` tool requires `calling_role` and looks up the caller's maximum classification ceiling in `mcp/retrieval/roles.ceiling.json`. A role absent from that map is denied outright (`PermissionError`), not clamped to a default. A granted role's effective ceiling is `min(requested, granted)` — it can narrow its own access by passing a lower ceiling, but can never widen it by passing a higher one.
+- `storage`'s five tools (`write_entry`, `read_entry`, `list_entries`, `update_entry`, `delete_entry`) are gated by dedicated `storage_read`/`storage_write` rosters in `mcp/roles.allowlist.json` — not the `file_read`/`file_write` rosters, which gate the unrelated coursetools file-access tool. The server also rejects any write above `classification: internal` outright, regardless of role, so no per-role ceiling is needed on the storage side the way it is on retrieval's.
+
+| Role | Granted | Classification ceiling | Why |
+| :--- | :--- | :--- | :--- |
+| `planner` | `mcp__retrieval__retrieve` | `internal` | Must retrieve permitted prior Lessons Learned before proposing an approach — this is the exercise's "planning role retrieves before deciding" responsibility. No storage grant: a plan doesn't create a new discovery worth recording. |
+| `implementer` | `mcp__storage__write_entry` | n/a (write-only; server already caps writes at `internal`) | The only role whose work generates a new discovery worth recording — this is the exercise's "role that creates/modifies code stores a new lesson" responsibility. No retrieval grant and no storage read: it writes what's new from this run without needing to check prior entries first, keeping the grant to exactly what the responsibility requires. |
+| `reviewer` | `mcp__retrieval__retrieve` | `internal` | Must retrieve relevant standards or prior lessons while evaluating the Implementer's work — this is the exercise's "reviewing/verifying role retrieves while evaluating" responsibility. No storage grant: review findings go in its report, not a new storage entry. |
+| `tester` | None | n/a | Its responsibility is mechanical pass/fail against the test suite it's handed; evaluating against standards or prior lessons is the Reviewer's job, not a second copy of it here. |
+| `researcher` | None | n/a | Operates entirely outside this repo already; the Lessons Learned corpus is project-internal, so there's nothing for this role to retrieve or store. |
+| `orchestrator` | `mcp__storage__read_entry`, `mcp__storage__list_entries` | n/a (read-only) | Confirms the Implementer's reported lesson write actually exists as part of its own evaluation gate for that phase — the same "check the result against acceptance criteria before advancing" pattern it already applies to the Reviewer and Tester. No write/update/delete grant: verifying is not the same responsibility as creating. No retrieval grant: the orchestrator coordinates, it doesn't decide how the work should proceed. |
+
+Cross-role check:
+
+- Only the `implementer` can write to storage, and only at `internal` or below — matching it being the one role whose output is a new fact worth recording, and the server's own hard cap on write classification.
+- Only the `planner` and `reviewer` can retrieve, and both are capped at `internal` — neither role has a task that legitimately needs to see a `confidential`-or-above document, so neither was granted a higher ceiling even though both are trustworthy roles generally.
+- The `orchestrator`'s storage grant is read-only, and exists solely to verify, not to participate in — it enforces the same evaluation-gate pattern the rest of this map already uses for the Reviewer and Tester.
+- No role was granted both servers by default, and no role has every operation on the one server it was granted — each grant traces to one specific, named responsibility above, not a blanket "give coding roles everything" default.
+
+Alternative considered: letting the `implementer` also retrieve prior lessons before writing a new one, to avoid recording a near-duplicate. Ruled out for now — the exercise's three required responsibilities (plan retrieves, implementer stores, reviewer/tester retrieves) don't call for a fourth retrieval grant, and adding one "just in case" is exactly the kind of non-narrow default this map is supposed to avoid. If duplicate lessons become a real problem in practice, this is the first grant to revisit.
+
 ## Memory layer access
 
-Persistent state lives in `.memory/` (see CLAUDE.md's Memory Configuration section), not in a separate storage/retrieval MCP server — there's no `mcp__storage__*` or `mcp__retrieval__*` surface to grant here. Access to each layer is shaped by which native tools a role already holds, not by a separate permission system. `.claude/settings.json` additionally denies `Edit` on `.memory/knowledge/**` and `.memory/reference/**` project-wide, so those two layers stay read-only regardless of what any individual agent definition grants.
+Persistent state for this orchestration's coursetools-level memory lives in `.memory/` (see CLAUDE.md's Memory Configuration section) and is a separate surface from the `storage`/`retrieval` MCP servers above — one is file-based project memory gated by native tool grants, the other is a dedicated MCP surface gated by its own servers. Access to `.memory/` is shaped by which native tools a role already holds, not by a separate permission system. `.claude/settings.json` additionally denies `Edit` on `.memory/knowledge/**` and `.memory/reference/**` project-wide, so those two layers stay read-only regardless of what any individual agent definition grants.
 
 | Role | `.memory/project/` (state, decisions) | `.memory/knowledge/` (coding standards, conventions) | `.memory/reference/` | Reason |
 | :--- | :--- | :--- | :--- | :--- |
