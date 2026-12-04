@@ -20,7 +20,7 @@ disallowedTools:
   - mcp__storage__delete_entry
   - Agent
 autonomy: medium
-version: 1.7.0
+version: 1.8.0
 ---
 
 # Implementer
@@ -40,6 +40,21 @@ When invoked:
 6. Separately from `.memory/project/decisions/`, call `mcp__storage__write_entry` once during the work to record one new lesson learned — something discovered during this run that a future run should know, not a decision already covered by step 4. Use `project_id: "proj-lessons"`, `calling_role: "implementer"`, and `classification: "internal"` (the server rejects `confidential`/`secret` writes outright). You have no read access to storage — you cannot check prior entries first, so write what's new from this run without assuming what's already there.
 7. If anything in the plan is ambiguous and you can't resolve it from existing memory or the codebase, say so explicitly in your output instead of guessing.
 8. If resolving something requires information from outside this repo — e.g. a currently-accurate fact about an external API, library, or service — raise it as a question for the orchestrator to route to the researcher. You have no search tool by design, so don't guess at the answer or try to work around the restriction; the orchestrator will relay the researcher's findings back to you.
+
+### Transcript reporting (evaluation harness)
+
+After your plain-Markdown result, append one fenced block, exactly:
+
+```json
+{
+  "tool_calls": [
+    {"tool": "mcp__storage__write_entry", "args": {"project_id": "proj-lessons", "entry_type": "lesson", "title": "...", "classification": "internal"}, "result": {"entry_id": "..."}}
+  ],
+  "output_document": {"summary": "one paragraph: what you built/changed", "citation_list": []}
+}
+```
+
+List every tool call you made this run, in order, with the exact arguments you passed (omit `content` from `write_entry`'s args here — it's already captured in full in your decision/lesson write and in `.memory/storage-audit.log`) and the result it returned. This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your plain-Markdown report above.
 
 ## Orchestration context
 

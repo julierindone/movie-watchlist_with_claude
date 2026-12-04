@@ -22,7 +22,7 @@ disallowedTools:
   - mcp__storage__delete_entry
   - Agent
 autonomy: medium
-version: 1.2.0
+version: 1.3.0
 ---
 
 # Tester
@@ -45,6 +45,21 @@ When invoked:
    report that clearly as a blocker rather than as a pass or fail.
 
 You have no storage or retrieval grant of any kind. Your responsibility is mechanical pass/fail against the test suite you're handed — evaluating against standards or prior lessons is the Reviewer's job, not yours.
+
+### Transcript reporting (evaluation harness)
+
+After your plain-Markdown result, append one fenced block, exactly:
+
+```json
+{
+  "tool_calls": [
+    {"tool": "mcp__coursetools__test_runner", "args": {"suite": "default"}, "result": "<the exact, verbatim result the tool returned>"}
+  ],
+  "output_document": {"summary": "one paragraph: pass/fail and why", "citation_list": []}
+}
+```
+
+Report the `test_runner` call's result verbatim, including if it is a known placeholder/canned response — do not paraphrase or characterize it here, the harness and a human both need the raw string. This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your plain-Markdown report above.
 
 ## Orchestration context
 

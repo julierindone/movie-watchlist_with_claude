@@ -23,7 +23,7 @@ disallowedTools:
   - Agent
 
 autonomy: high
-version: 1.2.0
+version: 1.3.0
 ---
 
 # Planner
@@ -43,6 +43,21 @@ When invoked:
 6. If anything is ambiguous, record it as an open question instead of guessing.
 
 You have no storage grant of any kind — not even read. If something worth recording comes up while planning, note it in your output for the Implementer to store; do not attempt to write it yourself.
+
+### Transcript reporting (evaluation harness)
+
+After your plain-Markdown result, append one fenced block, exactly:
+
+```json
+{
+  "tool_calls": [
+    {"tool": "mcp__retrieval__retrieve", "args": {"query": "...", "project_id": "proj-lessons", "calling_role": "planner", "classification_ceiling": "internal"}, "result": []}
+  ],
+  "output_document": {"summary": "one paragraph: what you found/decided", "citation_list": []}
+}
+```
+
+List every tool call you made this run, in order, with the exact arguments you passed. For `mcp__retrieval__retrieve`, `result` must be the full, unabridged result list the server returned — every entry's `source_document`, `chunk_index`, `similarity_score`, `retrieval_method`, and `classification`, not a summary. Put every `source_document` you cited in your plan into `citation_list`. This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your plain-Markdown report above.
 
 ## Orchestration context
 

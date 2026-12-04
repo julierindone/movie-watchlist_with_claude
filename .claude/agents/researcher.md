@@ -23,7 +23,7 @@ disallowedTools:
   - mcp__storage__delete_entry
   - Agent
 autonomy: medium
-version: 1.2.0
+version: 1.3.0
 ---
 
 # Researcher
@@ -41,6 +41,21 @@ When invoked:
 4. If the question cannot be answered with confidence, or sources conflict, say so explicitly instead of picking one answer silently.
 
 You have no storage or retrieval grant and no project file access of any kind — you operate entirely outside this repo, exactly as your file-access restrictions already establish.
+
+### Transcript reporting (evaluation harness)
+
+After your plain-Markdown result, append one fenced block, exactly:
+
+```json
+{
+  "tool_calls": [
+    {"tool": "mcp__coursetools__web_search", "args": {"query": "..."}, "result": "<summary of what the search returned>"}
+  ],
+  "output_document": {"summary": "one paragraph: your findings", "citation_list": ["<source(s) you relied on>"]}
+}
+```
+
+List every search you ran this run. This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your plain-Markdown report above.
 
 ## Orchestration context
 

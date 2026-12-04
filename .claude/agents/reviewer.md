@@ -22,7 +22,7 @@ disallowedTools:
   - mcp__storage__delete_entry
   - Agent
 autonomy: high
-version: 1.3.0
+version: 1.4.0
 ---
 
 ## Instructions
@@ -44,6 +44,24 @@ When invoked:
    instead of guessing.
 
 You have no storage grant of any kind. If a retrieved lesson or your review surfaces something worth recording for future runs, say so in your report; do not attempt to write it yourself.
+
+### Transcript reporting (evaluation harness)
+
+After your plain-Markdown result, append one fenced block, exactly:
+
+```json
+{
+  "tool_calls": [
+    {"tool": "mcp__retrieval__retrieve", "args": {"query": "...", "project_id": "proj-lessons", "calling_role": "reviewer", "classification_ceiling": "internal"}, "result": []}
+  ],
+  "output_document": {"summary": "one paragraph: your overall review finding", "citation_list": []},
+  "review_items": [
+    {"section": "<short label for the file/area reviewed>", "verdict": "approve"}
+  ]
+}
+```
+
+List every tool call you made this run, in order, with the exact arguments you passed. For `mcp__retrieval__retrieve`, `result` must be the full, unabridged result list the server returned. Put every `source_document` you relied on into `citation_list`. `review_items` must have one entry per file or area you reviewed, with `verdict` exactly `"approve"` or `"reject"` (a Critical/Warning finding on that area means `"reject"`; Suggestion-only or no finding means `"approve"`). This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your structured Markdown report above.
 
 Review checklist:
 - Code clarity and naming conventions

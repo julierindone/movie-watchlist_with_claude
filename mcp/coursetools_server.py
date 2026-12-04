@@ -61,27 +61,44 @@ def safe_path(path: str) -> Path:
     return candidate
 
 
-# Paths this tool must never read or write directly, regardless of role —
-# enforced here, not by an agent's own instructions. The reference/knowledge
-# corpora are meant to be reached only through the retrieval server (which
-# enforces classification ceilings this tool knows nothing about); the
-# storage database and audit log are meant to be reached only through the
-# storage server (which enforces its own role-scoped read/write rosters and
-# writes the audit trail this tool could otherwise read or tamper with).
-PROTECTED_PATHS = [
+# Paths this tool must never WRITE to directly, regardless of role —
+# enforced here, not by an agent's own instructions. .memory/reference is
+# meant to be reached only through the retrieval server (which enforces
+# classification ceilings this tool knows nothing about); .memory/knowledge
+# is human-maintained and every subagent definition that reads it already
+# says never to modify it; the storage database and audit log are meant to
+# be reached only through the storage server (which enforces its own
+# role-scoped read/write rosters and writes the audit trail this tool could
+# otherwise read or tamper with).
+WRITE_PROTECTED_PATHS = [
     ROOT / ".memory" / "reference",
     ROOT / ".memory" / "knowledge",
     ROOT / ".memory" / "storage.db",
     ROOT / ".memory" / "storage-audit.log",
 ]
 
+# Paths this tool must never READ directly, regardless of role. Narrower than
+# WRITE_PROTECTED_PATHS on purpose: .memory/knowledge is NOT listed here.
+# Unlike .memory/reference (which carries a classification system enforced
+# by the retrieval server), .memory/knowledge has no classification system of
+# its own, and the retrieval server never indexes it at all — it only reads
+# /memory/reference (see mcp/retrieval/SCHEMA.md). Blocking direct reads here
+# would make these files unreachable through any tool, which directly
+# contradicts agent definitions (e.g. implementer.md) that require reading
+# them before writing or reviewing code.
+READ_PROTECTED_PATHS = [
+    ROOT / ".memory" / "reference",
+    ROOT / ".memory" / "storage.db",
+    ROOT / ".memory" / "storage-audit.log",
+]
 
-def is_protected(candidate: Path) -> bool:
-    return any(candidate == p or p in candidate.parents for p in PROTECTED_PATHS)
+
+def is_protected(candidate: Path, protected_paths: list[Path]) -> bool:
+    return any(candidate == p or p in candidate.parents for p in protected_paths)
 
 
-def deny_protected(path: str, candidate: Path) -> None:
-    if is_protected(candidate):
+def deny_protected(path: str, candidate: Path, protected_paths: list[Path]) -> None:
+    if is_protected(candidate, protected_paths):
         raise PermissionError(
             f"'{path}' is reachable only through the retrieval or storage MCP "
             "server, not this tool — no role may bypass those servers to read "
@@ -94,7 +111,7 @@ def file_read(role: str, path: str) -> str:
     """Read a UTF-8 text file from the project root."""
     authorize("file_read", role)
     target = safe_path(path)
-    deny_protected(path, target)
+    deny_protected(path, target, READ_PROTECTED_PATHS)
     if not target.exists() or not target.is_file():
         raise FileNotFoundError(path)
     return target.read_text(encoding="utf-8")
@@ -105,7 +122,7 @@ def file_write(role: str, path: str, content: str) -> str:
     """Write a UTF-8 text file under the project root."""
     authorize("file_write", role)
     target = safe_path(path)
-    deny_protected(path, target)
+    deny_protected(path, target, WRITE_PROTECTED_PATHS)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
     return f"Wrote {path} ({len(content)} bytes)."
@@ -124,7 +141,7 @@ def codebase_search(role: str, query: str, root: str = ".", max_results: int = 2
             break
         if any(part in ignored_dirs for part in path.parts):
             continue
-        if is_protected(path):
+        if is_protected(path, READ_PROTECTED_PATHS):
             continue
         if not path.is_file():
             continue
