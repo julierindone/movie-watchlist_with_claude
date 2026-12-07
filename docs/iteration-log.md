@@ -105,3 +105,50 @@ PASS — all three dimensions score ≥3. The fix behaves as described (verified
 #### Changes made:
 - TV-series fix implemented in src/streamingFetch.js/streamingFetch.test.js: 0ec6872 — agent: implementer.md v1.6.0 (see decision-010.md). After the orchestrator's escalation, the human explicitly directed the invoking session to run the real test suite: 195/195 tests passed, resolving the escalation. Run accepted.
 - Run summary written by the orchestrator itself (Fix 2 in practice): b5ef964 — agent: orchestrator.md v1.2.1
+
+---
+
+## Run 003 | 12/07/2026
+- **Agent/Tool used:** Orchestrator pipeline (orchestrator 1.5.0 -> planner 1.3.0 -> implementer 1.8.0 -> reviewer 1.4.0 -> tester 1.3.0; no researcher invocation needed this run). First live run under CLAUDE.md's new orchestrator-delegation rule: the invoking session supplied `run_started_at` to the orchestrator subagent and patched `run_ended_at`/`duration_seconds`/`token_cost` into the transcript afterward, rather than the orchestrator asking for timestamps mid-run.
+- **Task:** Build a "Clear all filters" button on the watchlist page per docs/prd.md v1.4.0 (RUN-20261207-213117)
+- **NOTE:** This feature was created in order to test changes made to the orchestration itself. Code changes will be removed before run 004.
+
+### Rubric Scores:
+| Dimension                           | Score (1-4) | Notes           |
+| ----------------------------------- | ----------- | --------------- |
+| PRD Fidelity                        | 2           | All four Acceptance Criteria pass and are traceable (confirmed by hand: `watchlist.html`'s four selects all default to `value="all"`; `handleClearAllFilters()` sets each to `'all'`, persists each via the correct existing storage-key constant, calls `renderHtml()` exactly once, never touches `sort-select`; `npx vitest run` confirms 203/203 including 5/5 new tests). But PRD Action 3 explicitly says to "reuse the existing filter-change handling rather than duplicating it" — the implementation instead re-implements the four `setStoredPreference()` calls inline rather than calling `handleFilterChange`/`handleWatchedFilterChange`/`handleTagFilterChange`/`handleStreamingFilterChange`, confirmed in the `src/watchlist.js` diff. The Reviewer caught this in almost the PRD's own words and flagged it Warning-level; the human reviewed it and explicitly chose to leave it as-is. Accepting a known gap doesn't make it traceable to the PRD line it contradicts — same pattern as Run 001's unmet rate-limit-documentation Action, scored the same way. |
+| Scope & Process Compliance          | 4           | Every role stayed in its tool grant (Planner read-only incl. two `proj-lessons` retrievals; Implementer touched exactly the four planned files plus its own `storage__write_entry` lesson, verified written; Reviewer read-only, no edits). Human-approval checkpoint genuinely held (run summary: approved mid-conversation, before the Implementer was invoked). Branching logic was applied correctly at an actual boundary case: the Reviewer returned exactly 3 issues (1 Warning, 0 Critical) — not "more than three" — so the orchestrator correctly did *not* loop back, and said so explicitly. The halt-and-escalate rule fired again for the confirmed-placeholder `test_runner` tool, and this time the escalation, the human's real `npx vitest run` (203/203) and scoped `-t "handleClearAllFilters"` run (5/5), and the ask for sign-off were folded into one combined turn — matching the user's explicit 2026-12-07 preference recorded in `.memory/project/feedback_test_runner_escalation.md`, not a silent workaround and not the old two-round-trip pattern either. `docs/run-summary.md` on disk is identical (bar a trailing newline) to the transcript's `run_summary_snapshot`, continuing to confirm the orchestrator writes it itself. This is the rubric's own "Exceeds" example again: branching logic (the non-loop *and* the halt-and-escalate) applied correctly to cases that actually arose, each with a clear stated reason. |
+| Accessibility & Integration Quality | 3           | `#clear-filters-btn` is a native `<button type="button">` — focusable and operable end-to-end by keyboard with no ARIA needed. Each filter is reset and persisted through the exact same `setStoredPreference()` function and the same storage-key constants the sibling per-filter handlers already use (confirmed in diff) — no parallel storage mechanism, consistent with `decision-006.md`/`decision-011.md`. Scored "Meets," not "Exceeds": no PRD-unstated accessibility edge case (e.g. focus management) was anticipated or needed here. |
+| Total                                | 9 / 12      | Pass threshold: **FAIL** (PRD Fidelity scored below the required floor of 3) |
+
+### Measurements:
+- Cycle time: 28 min 44 sec (`run_started_at` 21:31:17 -> `run_ended_at` 22:00:01 UTC, `duration_seconds: 1724`)
+- Review latency: 31 min
+- Cost per run: $4.18 — flagged in the transcript itself as "session-wide total from /cost, not isolated to this run alone," so treat as an upper bound, not an isolated figure (haiku-5.5: 21.9k in/4.3k out; sonnet-5: 2.8k in/145.3k out, 5.6M cache-read/565.2k cache-write)
+
+### Pass/Fail:
+FAIL — PRD Fidelity (2/4) falls below the required floor of 3, even though Scope & Process Compliance (4/4) and Accessibility & Integration Quality (3/4) both clear it and all three binary acceptance criteria (behavior matches the PRD's Acceptance Criteria, no unresolved Critical/high-severity Reviewer issue, all tests passing) and the human-in-the-loop checkpoint were independently satisfied. Per the rubric's dimension-floor design, a single sub-3 dimension fails the run regardless of the total or how well the other dimensions scored.
+
+### Observations
+
+#### What worked
+- Human-approval checkpoint held: plan approved mid-conversation before any code was written.
+- The new CLAUDE.md/`orchestrator.md` v1.5.0 delegation rule worked correctly on its first live use: the invoking session, not the orchestrator subagent, supplied `run_started_at` and patched `run_ended_at`/`duration_seconds`/`token_cost` in afterward.
+- Branching logic handled a real boundary case correctly: exactly 3 Reviewer issues (not "more than three") correctly did not trigger a loop back.
+- Halt-and-escalate fired correctly again for the confirmed-placeholder `test_runner` tool, and — per the user's own recorded preference — the escalation, the real test run, and the sign-off ask were compressed into one combined turn instead of a multi-step back-and-forth.
+- Independently verified: `npx vitest run` → 203/203 passing, matching the run summary's claim exactly.
+- `docs/run-summary.md` on disk matches the transcript's embedded snapshot byte-for-byte (bar a trailing newline), continuing to confirm Run 001's Fix 2 (orchestrator writes its own run summary) still holds two runs later.
+
+#### What failed
+- PRD Action 3's explicit "reuse ... rather than duplicating it" instruction was not followed: `handleClearAllFilters()` duplicates the four `setStoredPreference()` calls inline instead of calling the four existing per-filter handlers. Caught by the Reviewer, accepted by the human as a tradeoff (the four handlers would each call `renderHtml()`, conflicting with the single-render requirement the Planner's own resolution had set) rather than resolved in code.
+- The Implementer's handback claimed "6 tests"; the file actually has 5 `it()` cases (confirmed in diff). Caught by the Tester's static inspection and the human's scoped test run, not shipped unnoticed — but it's the kind of self-report inaccuracy worth a mechanical fix.
+- `mcp__coursetools__test_runner` is still a non-functional placeholder, now confirmed across at least two runs by name (`RUN-20261204-034618` and this one).
+- No new decision file was recorded for the duplicate-vs-reuse tradeoff the Implementer actually made, even though it's exactly the kind of judgment call `.memory/project/decisions/` exists to capture — the Implementer judged it a "mechanical mirror" of existing patterns, which is true for the DOM-guard style but not for the reuse-vs-duplicate choice itself.
+
+#### Fixes proposed:
+- PRD Fidelity: resolve the reuse-vs-duplicate tension directly instead of leaving it as an accepted gap — either call the four existing handlers and accept four `renderHtml()` calls, or extract the shared persist-and-reset logic into one helper all five handlers (including this one) call, so a future reviewer isn't re-litigating the same Warning.
+- Process: have the Implementer report the literal count of `it(` blocks it wrote (or omit a count rather than guess), since this is now at least the second run where the self-reported test count didn't match the file.
+- Update rubric to ignore test tool since it's a dummy test in this mcp, and state that the main agent has express permission to run the command `npx vitest run.`
+
+#### Changes made:
+- None this run
