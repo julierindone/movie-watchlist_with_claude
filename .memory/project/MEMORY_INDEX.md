@@ -29,6 +29,8 @@ Maintained by: Julie Rindone
 
 - `decisions/decision-011.md` — Records native tag-autocomplete (PRD v1.3.0): a single static `<datalist id="tag-datalist">` in `watchlist.html` outside `#main-wrapper`, wired via `list="tag-datalist"` on each card's `.tag-input` (`src/render.js`), rebuilt by a new `buildTagDatalistOptionsHtml()` reusing `getAvailableTags()` inside the existing `populateTagFilterOptions()` (no new call site). Also records that `populateTagFilterOptions()`'s single shared early-return guard became two independent per-element guards (`#tag-filter-select` and `#tag-datalist`), a behavior change future work on that function should know about. Recorded 2026-11-29. Review by 2027-02-27.
 
+- `feedback_test_runner_escalation.md` — When the Tester hits the placeholder `test_runner` tool, run real vitest myself and present one combined confirmation ask, not a multi-step back-and-forth; human checkpoint itself stays. Recorded 2026-12-07.
+
 - `../knowledge/coding-standards.md` — Coding standards for this project. Human-maintained, read-only. Last reviewed 2026-09-23.
 
 - `../knowledge/project-conventions.md` — Architectural conventions (boolean-field-not-array, vanilla JS only, CSS consent rule, test-writer reminder). Human-maintained, read-only. Last reviewed 2026-09-24.
