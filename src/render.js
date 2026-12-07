@@ -209,11 +209,11 @@ function generateNoteHtml(movie) {
 function generateTagsHtml(movie) {
 	let tags = movie.tags ?? [];
 	let chipsHtml = tags.map(tag => generateTagChipHtml(movie.imdbID, tag)).join('');
-	return `
+		return `
 		<div class="movie-tags">
 			<label class="tags-label" for="tag-input-${movie.imdbID}">tags:</label>
 			<div class="tag-chip-list">${chipsHtml}</div>
-			<div class="tag-entry">
+						<div class="tag-entry">
 				<input type="text" class="tag-input" id="tag-input-${movie.imdbID}" data-imdb-id="${movie.imdbID}" placeholder="add a tag" list="tag-datalist">
 				<button type="button" class="tag-add-btn" data-imdb-id="${movie.imdbID}">add</button>
 			</div>
@@ -238,7 +238,12 @@ function generateStreamingProvidersHtml(movie) {
 	}
 
 	let badgesHtml = providers.map(provider => generateStreamingProviderBadgeHtml(provider)).join('');
-	return `<div class="streaming-providers">${badgesHtml}</div>`;
+	return `
+		<div class="streaming-providers">
+			<label class="tags-label">watch:</label>
+			${badgesHtml}
+		</div>
+	`;
 }
 
 // Builds one streaming-provider badge, escaped to allow safe innerHTML use.

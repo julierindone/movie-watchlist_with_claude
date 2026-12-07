@@ -148,40 +148,6 @@ div.extended-details {
     margin-top: 0.5em;
   }
 
-  .movie-tags .tag-chip, button, input {
-    border-radius: .7em;
-    padding: .25em .75em .25em;
-  }
-
-  .tag-chip-list {
-    display: flex;
-    gap: .35rem;
-    margin-top: 0.35em;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-
-    /* Firefox */
-    &::-webkit-scrollbar {
-      display: none;
-      /* Chrome, Safari, Edge */
-    }
-  }
-
-  .tag-chip {
-    flex: 0 1;
-    font-size: .92em;
-    text-wrap: nowrap;
-    background-color: var(--transp-ice-blue);
-
-    > button {
-      color: var(--white);
-      background: none;
-      border: none;
-    }
-  }
-
   .tag-entry {
     margin-top: 0.35rem;
 
@@ -200,6 +166,43 @@ div.extended-details {
         font-size: .965em;
       }
     }
+  }
+}
+
+button, input {
+  border-radius: .7em;
+  padding: .25em .75em .25em;
+}
+
+.tag-chip-list {
+  display: flex;
+  gap: .35rem;
+  margin-top: 0.35em;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+
+  /* Firefox */
+  &::-webkit-scrollbar {
+    display: none;
+    /* Chrome, Safari, Edge */
+  }
+}
+
+.tag-chip {
+  border-radius: .7em;
+  padding: .25em .75em .25em;
+  margin-bottom: .25em;
+  flex: 0 1;
+  font-size: .92em;
+  text-wrap: nowrap;
+  background-color: var(--transp-ice-blue);
+
+  > button {
+    color: var(--white);
+    background: none;
+    border: none;
   }
 }
 
