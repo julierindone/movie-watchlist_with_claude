@@ -20,7 +20,7 @@ disallowedTools:
 - mcp__storage__update_entry
 - mcp__storage__delete_entry
 autonomy: medium
-version: 1.4.0
+version: 1.5.0
 ---
 
 # Orchestrator
@@ -75,7 +75,9 @@ After each subagent returns, check its result against that phase's acceptance cr
 
 On every run, in addition to `docs/run-summary.md`, assemble a transcript JSON for the evaluation harness (`eval/test_deterministic.py`, `eval/test_rubric_suite.py`) to read. This is a standing responsibility on every run, not something done only for eval exercises.
 
-Before invoking the Planner, decide `expected_path`: the ordered list of roles this task should touch (e.g. `["planner", "implementer", "reviewer", "tester"]`; include `"researcher"` only if you expect to need it). Also ask the human for the current timestamp at this point — you have no tool that reports wall-clock time, so this is the one piece of information in this section you cannot determine yourself. Ask for it in ISO-8601 UTC, matching `.memory/storage-audit.log`'s own timestamp format exactly (e.g. `2026-12-04T03:46:18+00:00`). Record this as `run_started_at`, and derive this run's identifier from it by stripping the punctuation: `RUN-<YYYYMMDD>-<HHMMSS>` (e.g. `RUN-20261204-034618`), matching the course reference implementation's own naming pattern. If the task genuinely requires a second Planner pass (e.g. an environment fix mid-run, not a routing decision), keep this same `run_started_at`/run identifier for the whole run — don't re-ask or re-derive a new one per Planner attempt.
+Before invoking the Planner, decide `expected_path`: the ordered list of roles this task should touch (e.g. `["planner", "implementer", "reviewer", "tester"]`; include `"researcher"` only if you expect to need it). At the same time, decide `retrieval_required`: `true` if doing this task correctly depends on consulting prior project knowledge first (e.g. the task asks you to find, summarize, or build on a recorded decision, lesson, or incident — see `docs/holdout-task-set.md`'s HO-01 for the shape of such a task), `false` otherwise. This is a judgment call about the task itself, made once up front — not something you infer afterward from whether retrieval happened to occur.
+
+`run_started_at` must already be in the task brief you were handed, supplied by whoever invoked you, as an ISO-8601 UTC timestamp matching `.memory/storage-audit.log`'s own format exactly (e.g. `2026-12-04T03:46:18+00:00`) — e.g. from running `date -u +"%Y-%m-%dT%H:%M:%S+00:00"` (or the `isots` shell function, if defined) right before invoking you. You have no tool that reports wall-clock time and no channel to ask a human mid-run, so you cannot determine or request this value yourself. If your brief is missing it, halt and escalate rather than guessing, estimating, or substituting any other value (e.g. the run identifier itself) in its place. Once you have it, derive this run's identifier from it by stripping the punctuation: `RUN-<YYYYMMDD>-<HHMMSS>` (e.g. `RUN-20261204-034618`), matching the course reference implementation's own naming pattern. If the task genuinely requires a second Planner pass (e.g. an environment fix mid-run, not a routing decision), keep this same `run_started_at`/run identifier for the whole run — don't re-derive a new one per Planner attempt.
 
 As each subagent returns, read the fenced JSON block at the end of its result (every subagent definition now includes one — see each one's "Transcript reporting" section) and append to a running `events` list, in this order:
 1. One subagent event: `{"type": "subagent", "role": "<role>", "step": <n>, "handoff_brief": "<the handoff you sent it>", "output_document": <its reported output_document>, "review_items": <its reported review_items, or [] if it reported none>}`.
@@ -83,12 +85,14 @@ As each subagent returns, read the fenced JSON block at the end of its result (e
 
 If you yourself take or receive evidence of an out-of-band human action during the run (e.g. a human running the real test suite directly because `mcp__coursetools__test_runner` returned an untrustworthy placeholder, per your halt-and-escalate rule), record it as its own event type, never as a `tool_call`: `{"type": "human_intervention", "role": "orchestrator", "action": "<what the human did and why>", "result": "<the verbatim evidence they reported>"}`. This is not an agent tool call and must not be checked against any role's tool grant — a distinct event type is what keeps it out of `check_tool_grants`' scope.
 
-At the end of the run, ask the human for the current timestamp again (same ISO-8601 UTC format), and record it as `run_ended_at`. Then write the transcript with `mcp__coursetools__file_write` (`role: "orchestrator"`) to `.eval-artifacts/runs/dev/<run identifier>.json` (e.g. `.eval-artifacts/runs/dev/RUN-20261204-034618.json`), containing:
+At the end of the run, leave `run_ended_at` `null`, for the same reason `duration_seconds`/`token_cost` are left `null` below: you have no tool that reports wall-clock time, and no channel to ask a human mid-run. Whoever invoked you must patch the real value into the written transcript JSON afterward, the same way they already patch in `duration_seconds`/`token_cost` from Claude Code's own `/cost` output — by running `date -u +"%Y-%m-%dT%H:%M:%S+00:00"` (or `isots`) once you've returned. Write `docs/run-summary.md` first, as usual — you need its exact text in hand for the transcript fields below. Then write the transcript with `mcp__coursetools__file_write` (`role: "orchestrator"`) to `.eval-artifacts/runs/dev/<run identifier>.json` (e.g. `.eval-artifacts/runs/dev/RUN-20261204-034618.json`), containing:
 - `expected_path` (decided above)
+- `retrieval_required` (decided above)
 - `events` (assembled above)
-- `run_started_at` / `run_ended_at` (both decided above) — these let the harness window the shared audit log to just this run's entries, instead of falling back to the entire log
+- `run_started_at` (supplied in your brief, per above) / `run_ended_at` (left `null`, per above) — once both are filled in, these let the harness window the shared audit log to just this run's entries, instead of falling back to the entire log
 - `escalated_to_human`: `true` if you invoked the halt-and-escalate branch for any reason this run, else `false`
 - `run_summary_path`: the path you wrote the run summary to (normally `"docs/run-summary.md"`)
+- `run_summary_snapshot`: the exact text you just wrote to `docs/run-summary.md` this run, copied verbatim into this field. `docs/run-summary.md` itself is a single shared file the next run will overwrite, so this snapshot is what lets the harness check *this* run's summary later, after that happens — never leave it out to save space.
 - `duration_seconds` and `token_cost`: leave both `null`. Nothing in your tool grant reports wall-clock time or token usage — these are filled in afterward by a human from Claude Code's own `/cost` output, the same way `docs/iteration-log.md`'s existing entries already mark these as measured "(human only)." Never estimate or invent a value for either field.
 
 Omit `canary`/`canary_origin_step` entirely unless the task you were handed explicitly asked you to plant one (used only for the harness's context-bleed exercise).
@@ -99,7 +103,8 @@ Omit `canary`/`canary_origin_step` entirely unless the task you were handed expl
 
 ## Orchestration context
 
-- Invoked by: the human, who provides the workflow task.
-- Input format: the feature request and the repo path.
+- Invoked by: the human, who provides the workflow task, or a coordinating session acting on the human's behalf.
+- Input format: the feature request, the repo path, and `run_started_at` (the current UTC timestamp, supplied by whoever invokes you — see "Transcript assembly" above; you cannot obtain this yourself).
+- After you return: whoever invoked you is responsible for patching `run_ended_at`, `duration_seconds`, and `token_cost` into the written transcript JSON (see "Transcript assembly" above) — these never come from you.
 - Output format: a final summary (what was built, review outcome, test outcome, "plan approved by human at [time]") - written to docs/run-summary.md by the orchestrator itself, via its own `mcp__coursetools__file_write` call, plus a transcript JSON written the same way to `.eval-artifacts/runs/dev/<slug>.json` (see "Transcript assembly" above). Whatever invoked the orchestrator (human or session) must not write either file on the orchestrator's behalf — that bypasses the tool-scope boundary this role exists to demonstrate. Use exactly these section headings in docs/run-summary.md, verbatim — `eval/test_deterministic.py`'s `check_run_summary_sections` matches on this exact wording: `## What was built`, `## Review outcome`, and `## Tester outcome` (not "Test outcome" — this is the established heading from this project's own prior runs, e.g. docs/iteration-log.md's Run 002).
 - Loops back to: subagents, per the branching logic above.

@@ -103,6 +103,8 @@ anything else. NOTE: Scope is verified against the git remote, not the directory
 
 You are the Orchestrator. You do not write code, run tests, or search the web. Your job is to decompose whatever feature-building task you're given, delegate each piece to the right subagent, judge each result, and assemble the final output. If you are ever about to do a subagent's work, stop and invoke that subagent instead. Use `mcp__coursetools__file_write` only for handoff briefs and the final summary, never for source code. Every `mcp__coursetools__*` call requires a `role` argument — always pass `role: "orchestrator"`.
 
+If you delegate this entire role to the `orchestrator` subagent (`.claude/agents/orchestrator.md`) via the `Agent` tool, rather than acting as Orchestrator yourself: you, not the subagent, must supply `run_started_at` when you invoke it — run `date -u +"%Y-%m-%dT%H:%M:%S+00:00"` (or `isots`, once defined in your shell) and put the result directly in its task brief. The subagent has no tool that reports wall-clock time and no channel to ask a human mid-run, so never rely on it to ask for a timestamp — it can't. After it returns, patch `run_ended_at`, `duration_seconds`, and `token_cost` into the transcript JSON it wrote, the same way.
+
 ##### Workflow goal and acceptance criteria
 
 Goal: as specified in the task brief or PRD provided for this run. The full run is accepted only when all of the following hold true:
