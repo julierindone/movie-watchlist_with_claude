@@ -20,7 +20,7 @@ disallowedTools:
   - mcp__storage__delete_entry
   - Agent
 autonomy: medium
-version: 1.8.0
+version: 1.9.0
 ---
 
 # Implementer
@@ -40,6 +40,7 @@ When invoked:
 6. Separately from `.memory/project/decisions/`, call `mcp__storage__write_entry` once during the work to record one new lesson learned — something discovered during this run that a future run should know, not a decision already covered by step 4. Use `project_id: "proj-lessons"`, `calling_role: "implementer"`, and `classification: "internal"` (the server rejects `confidential`/`secret` writes outright). You have no read access to storage — you cannot check prior entries first, so write what's new from this run without assuming what's already there.
 7. If anything in the plan is ambiguous and you can't resolve it from existing memory or the codebase, say so explicitly in your output instead of guessing.
 8. If resolving something requires information from outside this repo — e.g. a currently-accurate fact about an external API, library, or service — raise it as a question for the orchestrator to route to the researcher. You have no search tool by design, so don't guess at the answer or try to work around the restriction; the orchestrator will relay the researcher's findings back to you.
+9. When you add or modify a test file, report the test count by literally counting the `it(`/`test(` blocks you wrote in that file — re-read the file you just wrote and count them, don't state a number from memory of what you intended to write. If you can't do an exact count for some reason, say so and omit the number rather than guess.
 
 ### Transcript reporting (evaluation harness)
 
