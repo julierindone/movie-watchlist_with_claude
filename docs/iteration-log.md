@@ -151,4 +151,6 @@ FAIL — PRD Fidelity (2/4) falls below the required floor of 3, even though Sco
 - Update rubric to ignore test tool since it's a dummy test in this mcp, and state that the main agent has express permission to run the command `npx vitest run.`
 
 #### Changes made:
-- None this run
+- Fix 1 (PRD fidelity): 0bd592e — prd: v1.5.0 (note: this was committed with the testing changes by accident.)
+- Fix 2 (test runner is placeholder): docs: added language to memory index, rubric, and prd clarifying dummy test issue and workaround.
+- Fix 3 (it count in handback): 18bfae6 - agents: implementer v1.9.0
