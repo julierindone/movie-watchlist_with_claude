@@ -1,28 +1,29 @@
 # Product Requirements Document
-version: 1.3.0
+version: 1.4.0
 
 ## Description
-When typing in a tag-entry input on a watchlist card, suggest tags already used elsewhere in the watchlist (e.g. "Mike Flanagan"), so the user isn't retyping the same tag from scratch on every item.
+Add a "Clear all filters" button to the watchlist page (`watchlist.html`) that resets every existing filter control back to its default ("All") value in a single click, so the user doesn't have to reset each dropdown individually.
 
 ## Trigger
 A developer invokes the orchestrator with this PRD. The workflow is initiated manually; there is no automated hook.
 
 ## Actions
-1. Read `src/watchlist.js` (`getUniqueTags()`-style helper already used to build the tag-filter dropdown, `handleAddTag`) and `src/render.js` (`generateTagsHtml`, the existing `<input class="tag-input">` markup) to understand the existing tag conventions before changing anything.
-2. Render one shared `<datalist>` of all unique tags currently in the watchlist (reusing the existing helper that already computes this for the tag-filter dropdown — do not duplicate that logic), and wire each per-card tag `<input>`'s `list` attribute to it via `id`.
-3. The datalist must be rebuilt whenever the set of tags in the watchlist changes (a tag added or removed), the same way the tag-filter dropdown is already rebuilt today — reuse that existing refresh call site rather than adding a second one.
-4. This is native-browser autocomplete (`<datalist>`/`list`), not a custom dropdown widget — matching this project's existing preference for native controls (the user-rating `<select>`, the tag-filter `<select>`). No new library.
+1. Read `watchlist.html` (`#filter-wrapper`: `genre-filter-select`, `watched-filter-select`, `tag-filter-select`, `streaming-filter-select`) and `src/watchlist.js` (the existing filter-read/apply logic, e.g. wherever these four selects' values are read to filter the rendered list) to understand the existing filter conventions before changing anything.
+2. Add one "Clear all filters" button inside `#filter-wrapper` in `watchlist.html`, after the existing filter controls.
+3. Wire a click handler (in `src/watchlist.js`, following this file's existing event-wiring conventions) that resets all four filter `<select>` elements — `genre-filter-select`, `watched-filter-select`, `tag-filter-select`, `streaming-filter-select` — to their default "All" option, then re-applies/re-renders the watchlist the same way an individual filter change already does today (reuse the existing filter-change handling rather than duplicating it).
+4. The sort dropdown (`sort-select`) is unrelated to filtering and must not be reset by this button.
 
 ## Decision Events
-- Suggestions are scoped to tags that exist anywhere in the current watchlist, not scoped per-movie or per-genre.
-- Selecting a suggestion does not auto-submit the tag; the existing "add" button/flow is unchanged — the datalist only fills the input's text.
+- Scope is explicitly limited to the filters that exist today on the watchlist page: genre, watched-status, tag, and streaming-availability. There is no user-rating filter and no search box on this page (user ratings are set per-card, not filtered; search lives on the separate search page, `index.html`) — confirmed with the human 2026-12-07, so this PRD does not add either.
+- Clearing resets each select to its existing default option ("All Genres" / "All" / "All Tags" / "All"), not to any other state.
 
 ## Non-goals / Future plans
-- No fuzzy/typo-tolerant matching beyond what the browser's native `<datalist>` filtering already provides.
-- No tag rename/merge tooling (e.g. fixing "mike flanagan" vs "Mike Flanagan" as separate tags) — out of scope for this pass.
+- No new user-rating filter control.
+- No search box on the watchlist page.
+- No change to the sort dropdown or sort behavior.
 
 ## Acceptance Criteria
-- Typing in any tag-entry input on a watchlist card shows a native suggestion list of tags already used elsewhere in the watchlist.
-- Adding a brand-new tag (not in any existing item) still works exactly as before.
-- The suggestion list reflects a newly-added tag the next time any tag input is focused (not necessarily live mid-keystroke across other open cards).
-- Existing tests continue to pass, and new tests cover the datalist being populated from existing tags and updating after a tag is added.
+- Clicking "Clear all filters" resets `genre-filter-select`, `watched-filter-select`, `tag-filter-select`, and `streaming-filter-select` to their default "All" option, all in one click.
+- After clicking, the rendered watchlist reflects the now-unfiltered (full) list, the same as if each filter had been individually reset.
+- The sort order/selection is unaffected by this button.
+- Existing tests continue to pass, and new tests cover the clear-all-filters button resetting all four selects and the re-render it triggers.
