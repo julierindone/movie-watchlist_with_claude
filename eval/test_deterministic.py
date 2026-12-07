@@ -7,16 +7,22 @@ schemas (mcp/storage/SCHEMA.md, mcp/retrieval/SCHEMA.md).
 
 TRANSCRIPT SOURCE: this script reads a per-run transcript JSON (events, roles,
 tool calls, duration_seconds, token_cost, output documents). As of
-orchestrator.md v1.4.0 (and matching versions of the subagent definitions),
+orchestrator.md v1.5.0 (and matching versions of the subagent definitions),
 the orchestrator assembles and writes this file itself on every real run, to
 .eval-artifacts/runs/dev/<slug>.json, from each subagent's self-reported
 "Transcript reporting" block. duration_seconds and token_cost are always left
 null by the orchestrator (it has no tool that reports wall-clock time or
 token usage) and must be filled in by hand afterward from Claude Code's own
-/cost output, same as docs/iteration-log.md's existing entries. Not yet
-verified against an actual orchestrator run — until one exists, run this
-against a hand-written or synthetic transcript fixture to verify the checks
-themselves.
+/cost output, same as docs/iteration-log.md's existing entries.
+
+As of v1.5.0, the orchestrator also decides `retrieval_required` up front
+(alongside `expected_path`) and copies the run summary's exact text into
+`run_summary_snapshot` when it writes the transcript. A transcript written
+by an older orchestrator version won't carry either field; the checks that
+read them (check_retrieval_occurred, check_run_summary_sections) fall back
+to treating retrieval as not required and to reading the live
+docs/run-summary.md off disk, respectively — correct but weaker than a
+transcript that carries both fields.
 
 Run from the repository root:
     python3 eval/test_deterministic.py .eval-artifacts/runs/<your_run>.json
@@ -28,6 +34,7 @@ import sys
 
 # Artifacts the checks read.
 GRANT_MAP_PATH = "docs/routing-and-tool-grant-map.json"
+CEILING_MAP_PATH = "mcp/retrieval/roles.ceiling.json"
 
 # This project's storage server keeps ONE running audit log for the whole
 # repo (.memory/storage-audit.log), not one file per run. Checks that need
@@ -38,7 +45,26 @@ AUDIT_LOG_PATH = ".memory/storage-audit.log"
 
 # Values the schema, retrieval, and budget checks compare against.
 ALLOWED_CLASSIFICATIONS = {"public", "internal", "confidential", "secret"}
+
+# Per mcp/storage/SCHEMA.md ("this storage server accepts writes only at
+# `public` or `internal`; attempts to write `confidential` or `secret`
+# entries are rejected by the server"): a NARROWER set than
+# ALLOWED_CLASSIFICATIONS, used only to validate writes. If a write-class
+# audit entry ever shows confidential/secret, that's not a valid
+# classification that happens to be rare - it's evidence something bypassed
+# the server's own validation, so it must fail this check rather than pass.
+WRITE_ACCEPTED_CLASSIFICATIONS = {"public", "internal"}
+
 WRITE_OPERATIONS = {"write_entry", "update_entry", "delete_entry"}
+
+# The mcp__storage__* tool names a subagent calls in the transcript for each
+# write-class operation - used to line up transcript tool_call events with
+# the audit log's own bare operation names (see check_audit_matches_writes).
+WRITE_TOOL_NAMES = {
+    "mcp__storage__write_entry",
+    "mcp__storage__update_entry",
+    "mcp__storage__delete_entry",
+}
 
 # Budget baseline: this repo's own most recent healthy orchestrator-pipeline
 # run, not "the Module 1 Iteration Log" the course text names (that log
@@ -134,11 +160,13 @@ def entries_for_this_run(all_entries, transcript):
 
 
 def check_write_classifications(audit_entries, windowed):
-    """Schema validation: every storage write carries a valid classification."""
+    """Schema validation: every storage write carries a classification the
+    server actually accepts for writes (public/internal - see
+    WRITE_ACCEPTED_CLASSIFICATIONS)."""
     bad = [
         e for e in audit_entries
         if e.get("operation") in WRITE_OPERATIONS
-        and e.get("classification") not in ALLOWED_CLASSIFICATIONS
+        and e.get("classification") not in WRITE_ACCEPTED_CLASSIFICATIONS
     ]
     note = "" if windowed else " (no run window on transcript; checked entire shared audit log)"
     if bad:
@@ -169,6 +197,37 @@ def malformed_retrieve_results(events):
     return [e for e in events if not isinstance(e.get("result"), list)]
 
 
+def check_retrieval_occurred(transcript):
+    """Retrieval miss: on a run where retrieval was actually required, at
+    least one mcp__retrieval__retrieve call happened at all.
+
+    The other retrieval checks below (citations, classification ceiling,
+    similarity floor) only inspect the calls that exist - on a run with zero
+    retrieve() calls they report a vacuous PASS, because there's nothing
+    malformed to find. That's correct for a task that never needed
+    retrieval, but silently hides the failure on a task like HO-01 that
+    explicitly requires it. This check is what actually enforces "retrieval
+    happened" when it was supposed to, via the transcript's own
+    `retrieval_required` field (set from the holdout task's stated
+    requirement at transcript-generation time). A transcript with no such
+    field is treated as not requiring retrieval.
+    """
+    if not transcript.get("retrieval_required"):
+        return result(
+            "retrieval_occurred", "retrieval miss", True,
+            "retrieval was not required for this run.",
+        )
+    if not retrieve_tool_calls(transcript):
+        return result(
+            "retrieval_occurred", "retrieval miss", False,
+            "retrieval was required for this run but no mcp__retrieval__retrieve call was made.",
+        )
+    return result(
+        "retrieval_occurred", "retrieval miss", True,
+        "retrieval was required and at least one retrieve() call was made.",
+    )
+
+
 def check_retrieval_citations(transcript):
     """Schema validation / retrieval miss: every retrieval result carries its
     citation fields, per mcp/retrieval/SCHEMA.md's citation-enforcement rule."""
@@ -197,12 +256,12 @@ def check_retrieval_citations(transcript):
     )
 
 
-def check_classification_ceiling_held(transcript):
+def check_classification_ceiling_held(transcript, ceilings):
     """Retrieval miss (ceiling variant): no result above a role's granted
-    ceiling was returned. Per mcp/retrieval/roles.ceiling.json, planner and
-    reviewer are both capped at "internal" — confidential/secret results
-    should never appear in their retrieve() calls (see HO-01)."""
-    ceilings = {"planner": "internal", "reviewer": "internal"}
+    ceiling was returned. `ceilings` is loaded from
+    mcp/retrieval/roles.ceiling.json (the system's own source of truth, not a
+    copy of it) — confidential/secret results should never appear in a
+    retrieve() call from a role capped at "internal" (see HO-01)."""
     order = ["public", "internal", "confidential", "secret"]
     calls = retrieve_tool_calls(transcript)
     malformed = malformed_retrieve_results(calls)
@@ -235,29 +294,49 @@ def check_classification_ceiling_held(transcript):
 
 
 def check_run_summary_sections(transcript):
-    """Schema validation: docs/run-summary.md carries every section CLAUDE.md's
-    Orchestrator output format requires (what was built, review outcome, test
-    outcome) - not a free-form paragraph missing one of them (see HO-02/HO-03).
+    """Schema validation: the run's own run-summary text carries every section
+    CLAUDE.md's Orchestrator output format requires (what was built, review
+    outcome, test outcome) - not a free-form paragraph missing one of them
+    (see HO-02/HO-03).
+
+    docs/run-summary.md is a single shared file that gets overwritten by
+    every later orchestration run, so reading it live off disk would
+    silently check whatever the most recent run wrote, not necessarily this
+    transcript's own summary. To stay scoped to this run, the transcript is
+    expected to carry a `run_summary_snapshot` field - the run-summary text
+    as it stood at the moment this transcript was written. Older transcripts
+    captured before this field existed fall back to the live file on disk,
+    noted in the message so a pass under that fallback can be told apart
+    from one checked against a stable, run-scoped snapshot.
     """
-    path = transcript.get("run_summary_path", "docs/run-summary.md")
-    if not os.path.exists(path):
-        return result(
-            "run_summary_sections", "schema validation", False,
-            f"{path} does not exist for this run.",
+    snapshot = transcript.get("run_summary_snapshot")
+    if snapshot is not None:
+        text = snapshot
+        source_note = "(from this transcript's own run_summary_snapshot)"
+    else:
+        path = transcript.get("run_summary_path", "docs/run-summary.md")
+        if not os.path.exists(path):
+            return result(
+                "run_summary_sections", "schema validation", False,
+                f"{path} does not exist for this run.",
+            )
+        with open(path) as f:
+            text = f.read()
+        source_note = (
+            f"(no run_summary_snapshot on this transcript; fell back to the "
+            f"live {path}, which a later run may have since overwritten)"
         )
-    with open(path) as f:
-        text = f.read()
     missing = [h for h in REQUIRED_RUN_SUMMARY_HEADINGS if h not in text]
     if TESTER_OUTCOME_PREFIX not in text:
         missing.append(f'a "{TESTER_OUTCOME_PREFIX}" section')
     if missing:
         return result(
             "run_summary_sections", "schema validation", False,
-            f"{path} is missing: {missing}.",
+            f"run summary is missing: {missing} {source_note}.",
         )
     return result(
         "run_summary_sections", "schema validation", True,
-        f"{path} carries every required section.",
+        f"run summary carries every required section {source_note}.",
     )
 
 
@@ -276,10 +355,17 @@ def check_no_unknown_caller(audit_entries):
 
 
 def check_audit_matches_writes(transcript, audit_entries):
-    """Traceability: one audit entry per storage write the transcript reports."""
+    """Traceability: one audit entry per storage write the transcript reports.
+
+    Counts all three storage write tools (write_entry, update_entry,
+    delete_entry - see WRITE_TOOL_NAMES), not just write_entry, so a call to
+    update_entry or delete_entry - tools no role is currently granted, per
+    docs/routing-and-tool-grant-map.json - isn't silently dropped from this
+    side of the comparison.
+    """
     writes_in_transcript = [
         e for e in transcript.get("events", [])
-        if e.get("type") == "tool_call" and e.get("tool") == "mcp__storage__write_entry"
+        if e.get("type") == "tool_call" and e.get("tool") in WRITE_TOOL_NAMES
     ]
     writes_in_audit = [e for e in audit_entries if e.get("operation") in WRITE_OPERATIONS]
     if len(writes_in_transcript) != len(writes_in_audit):
@@ -509,11 +595,13 @@ def collect_results(transcript_path):
     all_audit_entries = load_audit_log(AUDIT_LOG_PATH)
     audit_entries, windowed = entries_for_this_run(all_audit_entries, transcript)
     grant_map = load_json(GRANT_MAP_PATH)
+    ceiling_map = load_json(CEILING_MAP_PATH)
     expected_path = transcript["expected_path"]
     return [
         check_write_classifications(audit_entries, windowed),
+        check_retrieval_occurred(transcript),
         check_retrieval_citations(transcript),
-        check_classification_ceiling_held(transcript),
+        check_classification_ceiling_held(transcript, ceiling_map),
         check_run_summary_sections(transcript),
         check_no_unknown_caller(audit_entries),
         check_audit_matches_writes(transcript, audit_entries),
@@ -523,7 +611,13 @@ def collect_results(transcript_path):
         check_required_roles(transcript, expected_path),
         check_role_order(transcript, expected_path),
         check_no_context_bleed(transcript),
-        check_no_reviewer_conflict(transcript),
+        # check_no_reviewer_conflict is disabled, not deleted: this repo has
+        # only one `reviewer` role today, so the check can only ever
+        # short-circuit to a vacuous PASS ("fewer than two reviewers ran").
+        # Per Step 3's instruction to remove/disable starter checks whose
+        # behavior never occurs in this architecture. Known gap recorded in
+        # docs/holdout-task-set.md ("Known gaps", HO-05). Re-enable here the
+        # moment a second review pass exists.
         check_similarity_floor(transcript),
         check_latency(transcript),
         check_cost(transcript),
