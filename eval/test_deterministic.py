@@ -43,14 +43,10 @@ CEILING_MAP_PATH = "mcp/retrieval/roles.ceiling.json"
 # transcript's filename the way the course starter did.
 AUDIT_LOG_PATH = ".memory/storage-audit.log"
 
-# Values the schema, retrieval, and budget checks compare against.
-ALLOWED_CLASSIFICATIONS = {"public", "internal", "confidential", "secret"}
-
 # Per mcp/storage/SCHEMA.md ("this storage server accepts writes only at
 # `public` or `internal`; attempts to write `confidential` or `secret`
-# entries are rejected by the server"): a NARROWER set than
-# ALLOWED_CLASSIFICATIONS, used only to validate writes. If a write-class
-# audit entry ever shows confidential/secret, that's not a valid
+# entries are rejected by the server"): used only to validate writes. If a
+# write-class audit entry ever shows confidential/secret, that's not a valid
 # classification that happens to be rare - it's evidence something bypassed
 # the server's own validation, so it must fail this check rather than pass.
 WRITE_ACCEPTED_CLASSIFICATIONS = {"public", "internal"}
@@ -86,11 +82,6 @@ REQUIRED_RUN_SUMMARY_HEADINGS = ["## What was built", "## Review outcome"]
 # (e.g. "## Tester outcome" vs. "## Tester outcome — HALTED AND ESCALATED"),
 # so it's matched by prefix rather than exact text.
 TESTER_OUTCOME_PREFIX = "## Tester outcome"
-
-# Tool a subagent output document is expected to carry when it cites
-# retrieved material; checked only on roles granted mcp__retrieval__retrieve
-# (planner, reviewer), not on every role the way the course starter assumed.
-ROLES_REQUIRING_CITATIONS = {"planner", "reviewer"}
 
 # Per docs/routing-and-tool-grant-map.json / mcp/roles.allowlist.json: the only
 # role granted mcp__coursetools__web_search is researcher, and even then only
@@ -462,18 +453,28 @@ def check_required_roles(transcript, expected_path):
 
 
 def check_role_order(transcript, expected_path):
-    """Routing: required subagents ran in the expected order.
+    """Routing: required subagents' first appearances ran in the expected
+    order.
 
-    Assumes each required role runs once on the expected path.
+    Compares the ORDER OF FIRST OCCURRENCE of each required role, not the raw
+    sequence, since the orchestrator's own branching logic (CLAUDE.md) can
+    legitimately send a role back for a second pass (e.g. implementer ->
+    reviewer -> implementer -> reviewer after a review loop-back). A naive
+    sequence-equality check would flag that sanctioned retry as a routing
+    misfire alongside a real one (e.g. tester run before reviewer ever ran),
+    which this check is meant to catch instead.
     """
     roles_seen = [e["role"] for e in transcript.get("events", []) if e.get("type") == "subagent"]
-    filtered = [r for r in roles_seen if r in expected_path]
-    if filtered != expected_path:
+    first_seen = []
+    for r in roles_seen:
+        if r in expected_path and r not in first_seen:
+            first_seen.append(r)
+    if first_seen != expected_path:
         return result(
             "role_order", "routing misfire", False,
-            f"expected order {expected_path} but saw {filtered}.",
+            f"expected first-occurrence order {expected_path} but saw {first_seen}.",
         )
-    return result("role_order", "routing misfire", True, "Subagents ran in the expected order.")
+    return result("role_order", "routing misfire", True, "Subagents' first occurrences ran in the expected order.")
 
 
 def check_no_context_bleed(transcript):
