@@ -1,9 +1,10 @@
 """Rubric-scored suite checks for Module 3 orchestration runs.
 
 Run from the repository root:
-    python3 eval/test_rubric_suite.py .eval-artifacts/runs/<your_run>.json
+    python3 eval/test_rubric_suite.py .eval-artifacts/runs/dev/<your_run>.json
 """
 
+# 3.3.2.2 Step 2, part 1: Imports
 import json
 import sys
 import subprocess
@@ -18,6 +19,7 @@ def load_rubric(path):
         return json.load(f)
 
 
+# 3.3.2.2 Step 2, part 2: Reaching the judge, building the prompt, scoring
 def call_judge(prompt):
     """Send a prompt to the agent-as-judge through Claude Code; return reply text.
 
@@ -48,7 +50,7 @@ def parse_score(reply):
         elif ch == "}":
             depth -= 1
             if depth == 0:
-                return json.loads(reply[start:i + 1])
+                return json.loads(reply[start : i + 1])
     raise ValueError(f"unterminated JSON object in judge reply: {reply[:200]}")
 
 
@@ -68,6 +70,8 @@ def build_judge_prompt(dimension, transcript_text):
     )
 
 
+
+    # 3.3.2.2 Step 2, part 3: Recording the justification on the result
 def check_dimension(dimension, transcript_text):
     reply = call_judge(build_judge_prompt(dimension, transcript_text))
     score_obj = parse_score(reply)
@@ -83,6 +87,7 @@ def check_dimension(dimension, transcript_text):
     }
 
 
+# 3.3.2.2 Step 2, part 4: Aggregate check
 def check_aggregate(dimension_results, overall_threshold):
     total = sum(r["score"] for r in dimension_results)
     passed = total >= overall_threshold
@@ -105,6 +110,7 @@ def collect_rubric_results(transcript_path):
     ]
 
 
+# 3.3.2.2 Step 2, part 5: The runner
 def run_rubric_suite(transcript_path):
     # Gate: the rubric suite runs only if the deterministic checks all pass.
     if run_all_checks(transcript_path) != 0:
