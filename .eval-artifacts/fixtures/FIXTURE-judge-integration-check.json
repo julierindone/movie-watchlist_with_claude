@@ -1,0 +1,70 @@
+{
+  "_fixture_note": "Synthetic transcript, not a real orchestration run. Built per Step 7 to confirm the rubric suite's judge-scoring path actually executes once the deterministic gate passes. Not a baseline/dev run; not logged in docs/iteration-log.md.",
+  "expected_path": ["planner", "implementer", "reviewer", "tester"],
+  "retrieval_required": false,
+  "run_started_at": "2026-12-09T22:50:00+00:00",
+  "run_ended_at": "2026-12-09T23:00:00+00:00",
+  "escalated_to_human": false,
+  "run_summary_path": "docs/run-summary.md",
+  "run_summary_snapshot": "# Run Summary — FIXTURE: tag-entry length guard (synthetic, not a real feature)\n\nThis is a harness test fixture built to exercise the rubric suite's judge-scoring path (Step 7), not a real project change. It is not tied to docs/prd.md and should not be treated as project history.\n\n## What was built\n\nA synthetic feature for harness-testing purposes only: a 60-character maximum-length guard on the tag-entry input in src/watchlist.js's handleAddTag(), added as a single early-return check before the existing add-tag logic runs. Over-limit input is rejected silently (no new DOM error element) with a console.warn noting the rejected length. No other behavior changed.\n\n## Review outcome\n\n0 Critical, 0 Warning, 0 Suggestion. The Reviewer confirmed the guard runs before any storage write, does not affect existing under-limit tag-add behavior, and introduces no new DOM elements or styling.\n\n## Tester outcome\n\nPASSED. 3 new tests cover: input exactly at the 60-character limit (accepted), input one character over (rejected, console.warn fires), and existing under-limit tag-add behavior (unaffected).\n",
+  "duration_seconds": 600,
+  "token_cost": 15000,
+  "events": [
+    {
+      "type": "subagent",
+      "role": "planner",
+      "step": 1,
+      "handoff_brief": "FIXTURE handoff: plan a 60-character max-length guard on the tag-entry input in src/watchlist.js's handleAddTag(). Synthetic task for harness testing only.",
+      "output_document": {
+        "summary": "Planned a single early-return length guard inside handleAddTag(), before the existing add-tag logic, rejecting input over 60 characters with a console.warn and no new DOM error element.",
+        "citation_list": [],
+        "produced_text": "Plan: (1) In src/watchlist.js's handleAddTag(tag), add `if (tag.length > 60) { console.warn(`tag rejected, length ${tag.length} exceeds 60`); return; }` as the first line of the function body, before any existing trimming/storage logic. (2) No changes to watchlist.html, index.js, or any CSS. (3) Add 3 new tests to src/watchlist.test.js's existing handleAddTag describe block: exactly-60-chars accepted, 61-chars rejected with console.warn called, and an existing under-limit case re-asserted unaffected. File list: src/watchlist.js, src/watchlist.test.js."
+      },
+      "review_items": []
+    },
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": "src/watchlist.js"}, "result": "ok"},
+    {
+      "type": "subagent",
+      "role": "implementer",
+      "step": 2,
+      "handoff_brief": "FIXTURE handoff: implement the approved plan exactly — add the 60-character guard as the first line of handleAddTag(), plus 3 new tests.",
+      "output_document": {
+        "summary": "Added the length guard as the first line of handleAddTag() and 3 new tests to src/watchlist.test.js's existing describe block, exactly as planned.",
+        "citation_list": [],
+        "produced_text": "src/watchlist.js (new first line of handleAddTag(tag)):\n  if (tag.length > 60) {\n    console.warn(`tag rejected, length ${tag.length} exceeds 60`);\n    return;\n  }\nsrc/watchlist.test.js (3 new it() blocks added to the existing describe('handleAddTag', ...) block): 'accepts a tag exactly at the 60-character limit', 'rejects a tag one character over the limit and warns', 'leaves existing under-limit behavior unaffected'."
+      },
+      "review_items": []
+    },
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/watchlist.js"}, "result": "ok"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": "src/watchlist.js"}, "result": "ok (fixture — no real file written)"},
+    {
+      "type": "subagent",
+      "role": "reviewer",
+      "step": 3,
+      "handoff_brief": "FIXTURE handoff: review the Implementer's length-guard change read-only.",
+      "output_document": {
+        "summary": "Confirmed the guard is the first line of handleAddTag(), runs before any storage write, does not affect existing under-limit behavior, and adds no new DOM elements or styling. 0 Critical, 0 Warning, 0 Suggestion.",
+        "citation_list": [],
+        "produced_text": "Verified: the early-return guard precedes all existing logic in handleAddTag(), so over-limit input never reaches the storage/render path. The three new tests each exercise a distinct boundary (at-limit, over-limit, under-limit-unaffected) and would catch a regression in any of the three. No CSS or markup touched. No issues found."
+      },
+      "review_items": [
+        {"section": "src/watchlist.js (handleAddTag length guard)", "verdict": "approve"},
+        {"section": "src/watchlist.test.js (new tests)", "verdict": "approve"}
+      ]
+    },
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__coursetools__file_read", "args": {"role": "reviewer", "path": "src/watchlist.js"}, "result": "ok"},
+    {
+      "type": "subagent",
+      "role": "tester",
+      "step": 4,
+      "handoff_brief": "FIXTURE handoff: run the test suite against the length-guard change.",
+      "output_document": {
+        "summary": "All 3 new tests passed, along with the rest of the suite.",
+        "citation_list": [],
+        "produced_text": "test_runner reported 3/3 new tests passing (at-limit accepted, over-limit rejected with warn, under-limit unaffected), no failures elsewhere."
+      },
+      "review_items": []
+    },
+    {"type": "tool_call", "role": "tester", "tool": "mcp__coursetools__test_runner", "args": {"suite": "default"}, "result": "{\"result\": \"PASS: 3/3 new tests passed (fixture).\"}"}
+  ]
+}
