@@ -198,3 +198,45 @@ PASS — all three dimensions scored 3 or higher (4/4/3), the Reviewer's final p
 
 #### Changes made:
 - None — this is an evaluation-only entry; no source files were modified as part of this review.
+
+---
+
+## Run 005 | 12/09/2026
+- **Agent/Tool used:** Orchestrator pipeline (orchestrator 1.6.0 -> planner 1.4.0 -> implementer 1.10.0 -> reviewer 1.5.0 -> tester 1.4.0; no researcher invocation needed this run). First run under the subagent definitions' new `produced_text` transcript field and the adapted, project-specific `eval/rubric.json`.
+- **Task:** Build the "Clear all filters" button on the watchlist page per docs/prd.md v1.5.0 (RUN-20261209-205506).
+
+### Rubric Scores (`eval/rubric.json`):
+| Dimension                           | Score (1-4) | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| prd_fidelity                        | 3           | All four Actions, both Decision Events, and all four Acceptance Criteria confirmed by hand against the actual diff and an independent `npx vitest run` (203 passed across the 7 tracked files, 5/5 on a targeted `-t "ClearAllFilters"` run — matching the run summary's claim exactly): the four selects reset to `'all'` via each filter's own existing storage-key constant, `renderHtml()` fires exactly once, `sort-select` is never referenced, the button is the last child of `#filter-wrapper`. Not scored "Exceeds": the single-render resolution and the new function's logging decision both reapply precedent `decision-012.md` and `.memory/knowledge/coding-standards.md` already settled in Run 004, rather than this run surfacing or resolving anything the PRD left genuinely open.                                                                   |
+| scope_process_compliance            | 4           | Every role's tool calls stayed inside its grant despite real tool/connectivity trouble this run (retrieval server down for all 6 attempts, `mcp__storage__write_entry` unavailable to the Implementer, `codebase_search` returning empty) — none of it was silently worked around or faked; each subagent said so plainly. The Reviewer's exactly-3-issues (1 Warning, 2 Suggestions, 0 Critical) correctly did not trigger a loop-back. A real nuance arose and was handled well: the coordinating session noticed `review_items` tagged `src/watchlist.js` `"reject"` (correct per `reviewer.md`'s own rule — a Warning-level finding on a section means `"reject"` at that granular level, not "this blocks the run") seemingly contradicting the Reviewer's "approved, no loop-back" summary, asked the human whether to overwrite it, and the human declined, preserving the Reviewer's original recorded verdict and adding a separate correction/annotation event instead — the right call for audit fidelity. Minor nit, not score-affecting: the Planner and Implementer's `produced_text` fields didn't comply with their own updated instructions (see above).                                                                                                                                                      |
+| accessibility_integration_quality   | 3           | `#clear-filters-btn` is a native, unstyled `<button type="button">` — focusable and fully keyboard-operable with zero ARIA (confirmed in diff: no `role`/`aria-*` added). Resets go through the exact same `setStoredPreference()` calls and storage-key constants (`FILTER_STORAGE_KEY`, `WATCHED_FILTER_STORAGE_KEY`, `TAG_FILTER_STORAGE_KEY`, `STREAMING_FILTER_STORAGE_KEY`) the sibling per-filter handlers already use — no parallel mechanism. Scored "Meets," not "Exceeds": no PRD-unstated accessibility edge case (e.g. focus management) was anticipated or needed.                                                                                                                                                                                                                                                                                                 |
+| Total                                | 10 / 12     | Pass threshold: all three dimensions clear the floor of 3; aggregate (10) clears `overall_pass_threshold` (9).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+
+### Measurements:
+- Cycle time: 28 min 42 sec (`run_started_at` 20:55:06 -> `run_ended_at` 21:23:48 UTC)
+- Review latency: 21 min.
+
+### Pass/Fail:
+PASS — all three dimensions score 3 or higher (3/4/3, 10/12 total), the feature behaves per the PRD (independently re-verified: `npx vitest run` -> 203/203 passing across 7 tracked files, `-t "ClearAllFilters"` -> 5/5), the Reviewer's final state is 0 Critical, and the human-in-the-loop checkpoint was honored.
+
+### Observations
+
+#### What worked
+- Human-approval checkpoint held before any code was written.
+- Both halt-and-escalate paths (the `test_runner` placeholder; the ambiguous `review_items` "reject" tag) were handled by asking rather than silently resolving — the human declined to alter the Reviewer's original recorded verdict, preserving audit fidelity.
+- Tool/connectivity failures (retrieval server down, `storage__write_entry` unavailable, `codebase_search` returning empty) were disclosed plainly by the affected subagents rather than papered over or worked around outside their grants.
+- Independently reconfirmed: `npx vitest run` -> 203/203 passing (7 tracked files), and `-t "ClearAllFilters"` -> 5/5, matching the run summary's claim exactly.
+- The new `produced_text` field is wired correctly end to end for the Reviewer and Tester, who pasted real substantive content inline.
+
+#### What failed
+- `mcp__retrieval__retrieve` failed to connect on all 6 attempts this run (3 planner, 3 reviewer); both roles proceeded using `.memory/`'s own layers instead, but no Lessons-Learned content could be cited.
+- 6 `mcp__coursetools__codebase_search` calls this run all returned `[]`, including for terms (`filter-wrapper genre-filter-select`, `handleFilterChange handleWatchedFilterChange...`) that plainly exist in files the Planner read directly moments later — unlike the retrieval outage, nobody flagged this as a tool problem.
+- The Planner and Implementer's `produced_text` fields read "see [the plain-Markdown report] above" instead of the actual substantive content the field is meant to carry — technically present, but not useful as written.
+
+#### Fixes proposed:
+- Spot-check whether `codebase_search` is actually healthy — six empty results in one run for clearly-matching terms warrants direct investigation, not an assumption it's just strict matching.
+- Tighten `produced_text`'s wording in `planner.md`/`implementer.md` to explicitly forbid a back-reference like "see above."
+
+#### Changes made:
+- None — this is an evaluation-only entry; no source files were modified as part of this review.
