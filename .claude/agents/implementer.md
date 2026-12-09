@@ -20,7 +20,7 @@ disallowedTools:
   - mcp__storage__delete_entry
   - Agent
 autonomy: medium
-version: 1.9.0
+version: 1.10.0
 ---
 
 # Implementer
@@ -51,11 +51,15 @@ After your plain-Markdown result, append one fenced block, exactly:
   "tool_calls": [
     {"tool": "mcp__storage__write_entry", "args": {"project_id": "proj-lessons", "entry_type": "lesson", "title": "...", "classification": "internal"}, "result": {"entry_id": "..."}}
   ],
-  "output_document": {"summary": "one paragraph: what you built/changed", "citation_list": []}
+  "output_document": {
+    "summary": "one paragraph: what you built/changed",
+    "citation_list": [],
+    "produced_text": "the actual new or changed code you wrote, one labeled block per file you touched — not the whole file, just the new/modified functions, markup, or test blocks"
+  }
 }
 ```
 
-List every tool call you made this run, in order, with the exact arguments you passed (omit `content` from `write_entry`'s args here — it's already captured in full in your decision/lesson write and in `.memory/storage-audit.log`) and the result it returned. This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your plain-Markdown report above.
+List every tool call you made this run, in order, with the exact arguments you passed (omit `content` from `write_entry`'s args here — it's already captured in full in your decision/lesson write and in `.memory/storage-audit.log`) and the result it returned. `produced_text` exists because `mcp__coursetools__file_write`'s result only confirms a byte count, not what you actually wrote — you're the only record of the real content, so paste it in rather than re-describing it in `summary`. This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your plain-Markdown report above.
 
 ## Orchestration context
 

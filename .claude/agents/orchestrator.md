@@ -20,7 +20,7 @@ disallowedTools:
 - mcp__storage__update_entry
 - mcp__storage__delete_entry
 autonomy: medium
-version: 1.5.0
+version: 1.6.0
 ---
 
 # Orchestrator
@@ -80,7 +80,7 @@ Before invoking the Planner, decide `expected_path`: the ordered list of roles t
 `run_started_at` must already be in the task brief you were handed, supplied by whoever invoked you, as an ISO-8601 UTC timestamp matching `.memory/storage-audit.log`'s own format exactly (e.g. `2026-12-04T03:46:18+00:00`) — e.g. from running `date -u +"%Y-%m-%dT%H:%M:%S+00:00"` (or the `isots` shell function, if defined) right before invoking you. You have no tool that reports wall-clock time and no channel to ask a human mid-run, so you cannot determine or request this value yourself. If your brief is missing it, halt and escalate rather than guessing, estimating, or substituting any other value (e.g. the run identifier itself) in its place. Once you have it, derive this run's identifier from it by stripping the punctuation: `RUN-<YYYYMMDD>-<HHMMSS>` (e.g. `RUN-20261204-034618`), matching the course reference implementation's own naming pattern. If the task genuinely requires a second Planner pass (e.g. an environment fix mid-run, not a routing decision), keep this same `run_started_at`/run identifier for the whole run — don't re-derive a new one per Planner attempt.
 
 As each subagent returns, read the fenced JSON block at the end of its result (every subagent definition now includes one — see each one's "Transcript reporting" section) and append to a running `events` list, in this order:
-1. One subagent event: `{"type": "subagent", "role": "<role>", "step": <n>, "handoff_brief": "<the handoff you sent it>", "output_document": <its reported output_document>, "review_items": <its reported review_items, or [] if it reported none>}`.
+1. One subagent event: `{"type": "subagent", "role": "<role>", "step": <n>, "handoff_brief": "<the handoff you sent it>", "output_document": <its reported output_document>, "review_items": <its reported review_items, or [] if it reported none>}`. As of subagent definition v1.4.0+ (v1.10.0+ for the implementer), `output_document` includes a `produced_text` field alongside `summary`/`citation_list` — the subagent's actual substantive output (plan text, written code, review findings, test explanation), not just its one-paragraph summary. Pass it through unchanged; it exists for the rubric suite's judge to evaluate the real content, not your characterization of it.
 2. Then, in the order reported, one tool-call event per entry in that subagent's reported `tool_calls`: `{"type": "tool_call", "role": "<role>", "tool": "<name>", "args": {...}, "result": ...}`.
 
 If you yourself take or receive evidence of an out-of-band human action during the run (e.g. a human running the real test suite directly because `mcp__coursetools__test_runner` returned an untrustworthy placeholder, per your halt-and-escalate rule), record it as its own event type, never as a `tool_call`: `{"type": "human_intervention", "role": "orchestrator", "action": "<what the human did and why>", "result": "<the verbatim evidence they reported>"}`. This is not an agent tool call and must not be checked against any role's tool grant — a distinct event type is what keeps it out of `check_tool_grants`' scope.

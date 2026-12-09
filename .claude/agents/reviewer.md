@@ -22,7 +22,7 @@ disallowedTools:
   - mcp__storage__delete_entry
   - Agent
 autonomy: high
-version: 1.4.0
+version: 1.5.0
 ---
 
 ## Instructions
@@ -54,7 +54,11 @@ After your plain-Markdown result, append one fenced block, exactly:
   "tool_calls": [
     {"tool": "mcp__retrieval__retrieve", "args": {"query": "...", "project_id": "proj-lessons", "calling_role": "reviewer", "classification_ceiling": "internal"}, "result": []}
   ],
-  "output_document": {"summary": "one paragraph: your overall review finding", "citation_list": []},
+  "output_document": {
+    "summary": "one paragraph: your overall review finding",
+    "citation_list": [],
+    "produced_text": "your complete itemized findings — every Critical/Warning/Suggestion with its specific fix example — not just the paragraph summary above"
+  },
   "review_items": [
     {"section": "<short label for the file/area reviewed>", "verdict": "approve"}
   ]

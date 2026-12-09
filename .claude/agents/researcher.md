@@ -23,7 +23,7 @@ disallowedTools:
   - mcp__storage__delete_entry
   - Agent
 autonomy: medium
-version: 1.3.0
+version: 1.4.0
 ---
 
 # Researcher
@@ -51,7 +51,11 @@ After your plain-Markdown result, append one fenced block, exactly:
   "tool_calls": [
     {"tool": "mcp__coursetools__web_search", "args": {"query": "..."}, "result": "<summary of what the search returned>"}
   ],
-  "output_document": {"summary": "one paragraph: your findings", "citation_list": ["<source(s) you relied on>"]}
+  "output_document": {
+    "summary": "one paragraph: your findings",
+    "citation_list": ["<source(s) you relied on>"],
+    "produced_text": "your complete findings write-up, including the specific facts/figures and how they answer the question, not just the paragraph summary above"
+  }
 }
 ```
 

@@ -22,7 +22,7 @@ disallowedTools:
   - mcp__storage__delete_entry
   - Agent
 autonomy: medium
-version: 1.3.0
+version: 1.4.0
 ---
 
 # Tester
@@ -55,7 +55,11 @@ After your plain-Markdown result, append one fenced block, exactly:
   "tool_calls": [
     {"tool": "mcp__coursetools__test_runner", "args": {"suite": "default"}, "result": "<the exact, verbatim result the tool returned>"}
   ],
-  "output_document": {"summary": "one paragraph: pass/fail and why", "citation_list": []}
+  "output_document": {
+    "summary": "one paragraph: pass/fail and why",
+    "citation_list": [],
+    "produced_text": "your complete explanation of the result, including which specific tests failed (if any) and why the result should or shouldn't be trusted as genuine"
+  }
 }
 ```
 

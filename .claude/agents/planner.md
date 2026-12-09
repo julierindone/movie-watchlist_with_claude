@@ -23,7 +23,7 @@ disallowedTools:
   - Agent
 
 autonomy: high
-version: 1.3.0
+version: 1.4.0
 ---
 
 # Planner
@@ -53,7 +53,11 @@ After your plain-Markdown result, append one fenced block, exactly:
   "tool_calls": [
     {"tool": "mcp__retrieval__retrieve", "args": {"query": "...", "project_id": "proj-lessons", "calling_role": "planner", "classification_ceiling": "internal"}, "result": []}
   ],
-  "output_document": {"summary": "one paragraph: what you found/decided", "citation_list": []}
+  "output_document": {
+    "summary": "one paragraph: what you found/decided",
+    "citation_list": [],
+    "produced_text": "your full numbered plan and file list, not just the paragraph summary above"
+  }
 }
 ```
 
