@@ -216,6 +216,7 @@ PASS — all three dimensions scored 3 or higher (4/4/3), the Reviewer's final p
 ### Measurements:
 - Cycle time: 28 min 42 sec (`run_started_at` 20:55:06 -> `run_ended_at` 21:23:48 UTC)
 - Review latency: 21 min.
+- Cost per run: $4.10 (claude-haiku-5-5: 27.9k input / 4.8k output; claude-sonnet-5: 2.9k input / 167.1k output / 5.9m cache read / 449.8k cache write)
 
 ### Pass/Fail:
 PASS — all three dimensions score 3 or higher (3/4/3, 10/12 total), the feature behaves per the PRD (independently re-verified: `npx vitest run` -> 203/203 passing across 7 tracked files, `-t "ClearAllFilters"` -> 5/5), the Reviewer's final state is 0 Critical, and the human-in-the-loop checkpoint was honored.
