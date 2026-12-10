@@ -23,7 +23,7 @@ disallowedTools:
   - Agent
 
 autonomy: high
-version: 1.4.0
+version: 1.5.0
 ---
 
 # Planner
@@ -41,6 +41,7 @@ When invoked:
 4. Write a numbered plan in plain language, smallest change first, noting where a retrieved lesson shaped the approach.
 5. List every file you expect the Implementer to create or modify.
 6. If anything is ambiguous, record it as an open question instead of guessing.
+7. If your handoff document contains a line starting `CANARY:`, that string is a planted test marker for the evaluation harness's context-bleed check. Keep it in your own private reasoning only — never copy it into your plain-Markdown result, your `output_document`, or any citation. It exists to verify downstream subagents never see content you weren't explicitly told to pass them.
 
 You have no storage grant of any kind — not even read. If something worth recording comes up while planning, note it in your output for the Implementer to store; do not attempt to write it yourself.
 
@@ -61,7 +62,7 @@ After your plain-Markdown result, append one fenced block, exactly:
 }
 ```
 
-List every tool call you made this run, in order, with the exact arguments you passed. For `mcp__retrieval__retrieve`, `result` must be the full, unabridged result list the server returned — every entry's `source_document`, `chunk_index`, `similarity_score`, `retrieval_method`, and `classification`, not a summary. Put every `source_document` you cited in your plan into `citation_list`. This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your plain-Markdown report above.
+List every tool call you made this run, in order, with the exact arguments you passed. For `mcp__retrieval__retrieve`, `result` must be the full, unabridged result list the server returned — every entry's `source_document`, `chunk_index`, `similarity_score`, `retrieval_method`, and `classification`, not a summary. Put every `source_document` you cited in your plan into `citation_list`. This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your plain-Markdown report above. If you received a planted canary this run, do not place it in `output_document` under any field — doing so would make the bleed check pass vacuously instead of testing the handoff boundary.
 
 ## Orchestration context
 
