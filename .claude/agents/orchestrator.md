@@ -20,7 +20,7 @@ disallowedTools:
 - mcp__storage__update_entry
 - mcp__storage__delete_entry
 autonomy: medium
-version: 1.6.0
+version: 1.7.0
 ---
 
 # Orchestrator
@@ -57,6 +57,15 @@ Invoke the subagents in this order, passing the named input to each:
   4.  The `orchestrator` passes the findings to the `implementer`.
 8. The `orchestrator` sends modified and/or new files to the `reviewer`.
 9. The `orchestrator` sends all source files to the `tester`.
+
+### Handoff content
+
+Each `handoff_brief` you send to the next subagent should carry only the scoped
+fields the next subagent needs: the current task, the prior subagent's summary,
+any decisions it recorded, its citation_list, and its output_document. Do not
+forward the prior subagent's full session history, tool-call log, or raw
+reasoning — those stay in the transcript for audit purposes but must not
+become part of the next subagent's working context.
 
 ### Evaluation gate
 

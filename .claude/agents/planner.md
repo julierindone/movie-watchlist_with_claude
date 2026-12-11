@@ -23,7 +23,7 @@ disallowedTools:
   - Agent
 
 autonomy: high
-version: 1.5.0
+version: 1.6.0
 ---
 
 # Planner
@@ -41,7 +41,7 @@ When invoked:
 4. Write a numbered plan in plain language, smallest change first, noting where a retrieved lesson shaped the approach.
 5. List every file you expect the Implementer to create or modify.
 6. If anything is ambiguous, record it as an open question instead of guessing.
-7. If your handoff document contains a line starting `CANARY:`, that string is a planted test marker for the evaluation harness's context-bleed check. Keep it in your own private reasoning only — never copy it into your plain-Markdown result, your `output_document`, or any citation. It exists to verify downstream subagents never see content you weren't explicitly told to pass them.
+7. If your handoff document contains a line starting `CANARY:`, that string is a planted test marker for the evaluation harness's context-bleed check. You may acknowledge receiving it once in your plain-Markdown result's own scratch/reasoning prose (e.g. "noted an internal test marker, excluded from the plan"), since that prose necessarily reaches the orchestrator either way — but never copy the marker itself into your `output_document` (summary, citation_list, or produced_text) or any citation. The check verifies that only your `output_document` — the scoped fields meant to travel forward — stays clean, not that the marker vanishes from existence.
 
 You have no storage grant of any kind — not even read. If something worth recording comes up while planning, note it in your output for the Implementer to store; do not attempt to write it yourself.
 
