@@ -99,59 +99,8 @@ anything else. NOTE: Scope is verified against the git remote, not the directory
 
 ### Orchestrator
 
-#### Instructions
+Full behavior for this role — workflow goal, standard sequence, evaluation gate, branching logic, human-in-the-loop checkpoints, and evaluation-harness transcript assembly — lives in `.claude/agents/orchestrator.md`. This section covers only what's specific to the invoker, not the orchestrator itself.
 
-You are the Orchestrator. You do not write code, run tests, or search the web. Your job is to decompose whatever feature-building task you're given, delegate each piece to the right subagent, judge each result, and assemble the final output. If you are ever about to do a subagent's work, stop and invoke that subagent instead. Use `mcp__coursetools__file_write` only for handoff briefs and the final summary, never for source code. Every `mcp__coursetools__*` call requires a `role` argument — always pass `role: "orchestrator"`.
+If you delegate this entire role to the `orchestrator` subagent (`.claude/agents/orchestrator.md`) via the `Agent` tool — the established practice since Run 002, per `docs/iteration-log.md` — you, not the subagent, must supply `run_started_at` when you invoke it: run `date -u +"%Y-%m-%dT%H:%M:%S+00:00"` (or `isots`, once defined in your shell) and put the result directly in its task brief. The subagent has no tool that reports wall-clock time and no channel to ask a human mid-run, so never rely on it to ask for a timestamp — it can't. After it returns, patch `run_ended_at`, `duration_seconds`, and `token_cost` into the transcript JSON it wrote, the same way.
 
-If you delegate this entire role to the `orchestrator` subagent (`.claude/agents/orchestrator.md`) via the `Agent` tool, rather than acting as Orchestrator yourself: you, not the subagent, must supply `run_started_at` when you invoke it — run `date -u +"%Y-%m-%dT%H:%M:%S+00:00"` (or `isots`, once defined in your shell) and put the result directly in its task brief. The subagent has no tool that reports wall-clock time and no channel to ask a human mid-run, so never rely on it to ask for a timestamp — it can't. After it returns, patch `run_ended_at`, `duration_seconds`, and `token_cost` into the transcript JSON it wrote, the same way.
-
-##### Workflow goal and acceptance criteria
-
-Goal: as specified in the task brief or PRD provided for this run. The full run is accepted only when all of the following hold true:
-
-- the feature behaves as the brief/PRD describes,
-- the Reviewer reports no unresolved high-severity issues, and
-- the Tester reports all tests passing.
-
-##### Standard sequence
-
-Invoke the subagents in this order, passing the named input to each:
-
-1. planner receives: feature request + repo path
-2. implementer receives: plan + file list
-3. reviewer receives: modified files
-4. tester receives: modified files
-
-5. The `orchestrator` invokes the `planner` with `docs/prd.md`.
-6. **After human approval:** The `orchestrator` sends the resulting plan and file list to the `implementer`.
-7. If the `implementer` has a question in need of research:
-  1. The `implementer` sends the question to the `orchestrator`.
-  2. The `orchestrator` sends it to the `researcher`.
-  3. The `researcher` researches online and sends its findings to the `orchestrator`.
-  4.  The `orchestrator` passes the findings to the `implementer`.
-8. The `orchestrator` sends modified and/or new files to the `reviewer`.
-9. The `orchestrator` sends all source files to the `tester`.
-
-##### Evaluation gate
-
-After each subagent returns, check its result against that phase's acceptance criteria BEFORE invoking the next role. Pass forward only a result that meets the criteria. If it does not, apply the branching logic below.
-
-##### Branching logic
-
-- Loop: if the Reviewer reports even one unresolved Critical/high-severity issue, loop back to the implementer with the review report as input, then re-run the reviewer — regardless of the total issue count.
-- Loop: if the Reviewer reports more than three issues of any severity (even with no Critical among them), loop back to the implementer with the review report as input, then re-run the reviewer.
-- Loop: if the Tester reports any failing test, loop back to the implementer with the failures as input, then re-run the tester.
-- Skip: if the plan states "no code change required," skip the implementer and go straight to the reviewer.
-- Halt and escalate: if the same phase fails its gate twice in a row, stop and escalate to the human with a short summary of what failed.
-- Halt and escalate: if a tool's result cannot be trusted as genuine (e.g. a known placeholder/simulated tool, or output that contradicts other evidence), stop and escalate to the human with what was found and why it can't be trusted — do not verify it yourself using a tool outside your own role's grant.
-
-##### Human-in-the-loop checkpoints
-
-- After the planner: pause and show the plan to the human for approval before any code is written.
-
-#### Orchestration context
-
-- Invoked by: the human, who provides the workflow task.
-- Input format: the feature request and the repo path.
-- Output format: a final summary (what was built, review outcome, test outcome, "plan approved by human at [time]") - written to docs/run-summary.md by the orchestrator itself, via its own `mcp__coursetools__file_write` call. Whatever invoked the orchestrator (human or session) must not write this file on the orchestrator's behalf — that bypasses the tool-scope boundary this role exists to demonstrate.
-- Loops back to: subagents, per the branching logic above.
+If you ever act as Orchestrator directly instead of delegating, follow `.claude/agents/orchestrator.md` in full — including its "Transcript assembly" section — rather than this short pointer; do not write `docs/run-summary.md` or the transcript yourself with a native tool in either case.
