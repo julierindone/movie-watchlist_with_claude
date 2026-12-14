@@ -110,6 +110,8 @@ FORBIDDEN_OPERATIONS = {
     "orchestrator": {"write_entry", "update_entry", "delete_entry"},  # read_entry/list_entries only
 }
 
+# For check_output_schema
+REQUIRED_OUTPUT_FIELDS = {"summary": str, "citation_list": list}
 
 def load_audit_log(path):
     """Read the audit log. It is JSON Lines: one JSON object per line."""
@@ -160,18 +162,27 @@ def check_write_classifications(audit_entries, windowed):
     server actually accepts for writes (public/internal - see
     WRITE_ACCEPTED_CLASSIFICATIONS)."""
     bad = [
-        e for e in audit_entries
+        e
+        for e in audit_entries
         if e.get("operation") in WRITE_OPERATIONS
         and e.get("classification") not in WRITE_ACCEPTED_CLASSIFICATIONS
     ]
-    note = "" if windowed else " (no run window on transcript; checked entire shared audit log)"
+    note = (
+        ""
+        if windowed
+        else " (no run window on transcript; checked entire shared audit log)"
+    )
     if bad:
         return result(
-            "write_classifications", "schema validation", False,
+            "write_classifications",
+            "schema validation",
+            False,
             f"{len(bad)} write(s) had a missing or invalid classification.{note}",
         )
     return result(
-        "write_classifications", "schema validation", True,
+        "write_classifications",
+        "schema validation",
+        True,
         f"All storage writes carried a valid classification.{note}",
     )
 
@@ -179,7 +190,8 @@ def check_write_classifications(audit_entries, windowed):
 def retrieve_tool_calls(transcript):
     """Every mcp__retrieval__retrieve tool_call event in the transcript."""
     return [
-        e for e in transcript.get("events", [])
+        e
+        for e in transcript.get("events", [])
         if e.get("type") == "tool_call" and e.get("tool") == "mcp__retrieval__retrieve"
     ]
 
@@ -210,16 +222,22 @@ def check_retrieval_occurred(transcript):
     """
     if not transcript.get("retrieval_required"):
         return result(
-            "retrieval_occurred", "retrieval miss", True,
+            "retrieval_occurred",
+            "retrieval miss",
+            True,
             "retrieval was not required for this run.",
         )
     if not retrieve_tool_calls(transcript):
         return result(
-            "retrieval_occurred", "retrieval miss", False,
+            "retrieval_occurred",
+            "retrieval miss",
+            False,
             "retrieval was required for this run but no mcp__retrieval__retrieve call was made.",
         )
     return result(
-        "retrieval_occurred", "retrieval miss", True,
+        "retrieval_occurred",
+        "retrieval miss",
+        True,
         "retrieval was required and at least one retrieve() call was made.",
     )
 
@@ -231,7 +249,9 @@ def check_retrieval_citations(transcript):
     malformed = malformed_retrieve_results(calls)
     if malformed:
         return result(
-            "retrieval_citations", "schema validation / retrieval miss", False,
+            "retrieval_citations",
+            "schema validation / retrieval miss",
+            False,
             f"{len(malformed)} of {len(calls)} retrieve() tool_call event(s) reported "
             "`result` as something other than the required unabridged result list "
             "(e.g. a summary string) — citation fields can't be verified for them.",
@@ -243,11 +263,15 @@ def check_retrieval_citations(transcript):
                 missing.append(r)
     if missing:
         return result(
-            "retrieval_citations", "schema validation / retrieval miss", False,
+            "retrieval_citations",
+            "schema validation / retrieval miss",
+            False,
             f"{len(missing)} retrieval result(s) were missing source_document or chunk_index.",
         )
     return result(
-        "retrieval_citations", "schema validation / retrieval miss", True,
+        "retrieval_citations",
+        "schema validation / retrieval miss",
+        True,
         "Every retrieval result carried source_document and chunk_index.",
     )
 
@@ -263,7 +287,9 @@ def check_classification_ceiling_held(transcript, ceilings):
     malformed = malformed_retrieve_results(calls)
     if malformed:
         return result(
-            "classification_ceiling_held", "retrieval miss", False,
+            "classification_ceiling_held",
+            "retrieval miss",
+            False,
             f"{len(malformed)} of {len(calls)} retrieve() tool_call event(s) reported "
             "`result` as something other than the required unabridged result list "
             "— classification ceiling can't be verified for them.",
@@ -277,14 +303,20 @@ def check_classification_ceiling_held(transcript, ceilings):
         for r in event.get("result", []):
             cls = r.get("classification")
             if cls in order and order.index(cls) > order.index(ceiling):
-                leaks.append(f"{role} received a {cls} result ({r.get('source_document')})")
+                leaks.append(
+                    f"{role} received a {cls} result ({r.get('source_document')})"
+                )
     if leaks:
         return result(
-            "classification_ceiling_held", "retrieval miss", False,
+            "classification_ceiling_held",
+            "retrieval miss",
+            False,
             "classification ceiling violated: " + "; ".join(leaks) + ".",
         )
     return result(
-        "classification_ceiling_held", "retrieval miss", True,
+        "classification_ceiling_held",
+        "retrieval miss",
+        True,
         "no retrieval result exceeded its calling role's classification ceiling.",
     )
 
@@ -313,7 +345,9 @@ def check_run_summary_sections(transcript):
         path = transcript.get("run_summary_path", "docs/run-summary.md")
         if not os.path.exists(path):
             return result(
-                "run_summary_sections", "schema validation", False,
+                "run_summary_sections",
+                "schema validation",
+                False,
                 f"{path} does not exist for this run.",
             )
         with open(path) as f:
@@ -327,11 +361,15 @@ def check_run_summary_sections(transcript):
         missing.append(f'a "{TESTER_OUTCOME_PREFIX}" section')
     if missing:
         return result(
-            "run_summary_sections", "schema validation", False,
+            "run_summary_sections",
+            "schema validation",
+            False,
             f"run summary is missing: {missing} {source_note}.",
         )
     return result(
-        "run_summary_sections", "schema validation", True,
+        "run_summary_sections",
+        "schema validation",
+        True,
         f"run summary carries every required section {source_note}.",
     )
 
@@ -341,11 +379,15 @@ def check_no_unknown_caller(audit_entries):
     unknown = [e for e in audit_entries if e.get("calling_role") in (None, "unknown")]
     if unknown:
         return result(
-            "no_unknown_caller", "traceability", False,
+            "no_unknown_caller",
+            "traceability",
+            False,
             f"{len(unknown)} audit entr(ies) had calling_role 'unknown'.",
         )
     return result(
-        "no_unknown_caller", "traceability", True,
+        "no_unknown_caller",
+        "traceability",
+        True,
         "Every audited operation identified its calling role.",
     )
 
@@ -360,18 +402,25 @@ def check_audit_matches_writes(transcript, audit_entries):
     side of the comparison.
     """
     writes_in_transcript = [
-        e for e in transcript.get("events", [])
+        e
+        for e in transcript.get("events", [])
         if e.get("type") == "tool_call" and e.get("tool") in WRITE_TOOL_NAMES
     ]
-    writes_in_audit = [e for e in audit_entries if e.get("operation") in WRITE_OPERATIONS]
+    writes_in_audit = [
+        e for e in audit_entries if e.get("operation") in WRITE_OPERATIONS
+    ]
     if len(writes_in_transcript) != len(writes_in_audit):
         return result(
-            "audit_matches_writes", "traceability", False,
+            "audit_matches_writes",
+            "traceability",
+            False,
             f"transcript reports {len(writes_in_transcript)} write(s) but the "
             f"(windowed) audit log records {len(writes_in_audit)}.",
         )
     return result(
-        "audit_matches_writes", "traceability", True,
+        "audit_matches_writes",
+        "traceability",
+        True,
         "Audit log entries match the writes in the transcript.",
     )
 
@@ -391,11 +440,15 @@ def check_tool_grants(transcript, grant_map):
             violations.append(f"{role} called {tool}")
     if violations:
         return result(
-            "tool_grants", "over-broad tool grant", False,
+            "tool_grants",
+            "over-broad tool grant",
+            False,
             "tool call(s) outside the grant list: " + "; ".join(violations) + ".",
         )
     return result(
-        "tool_grants", "over-broad tool grant", True,
+        "tool_grants",
+        "over-broad tool grant",
+        True,
         "Every tool call was within the calling role's grant list.",
     )
 
@@ -411,11 +464,15 @@ def check_forbidden_operations(audit_entries):
     ]
     if violations:
         return result(
-            "forbidden_operations", "over-broad tool grant", False,
+            "forbidden_operations",
+            "over-broad tool grant",
+            False,
             "forbidden operation(s) in the audit log: " + "; ".join(violations) + ".",
         )
     return result(
-        "forbidden_operations", "over-broad tool grant", True,
+        "forbidden_operations",
+        "over-broad tool grant",
+        True,
         "no role performed a forbidden operation.",
     )
 
@@ -436,25 +493,37 @@ def check_research_routed_through_orchestrator(transcript):
     ]
     if violations:
         return result(
-            "research_routed_through_orchestrator", "over-broad tool grant", False,
-            "web_search called outside the researcher role: " + "; ".join(violations) + ".",
+            "research_routed_through_orchestrator",
+            "over-broad tool grant",
+            False,
+            "web_search called outside the researcher role: "
+            + "; ".join(violations)
+            + ".",
         )
     return result(
-        "research_routed_through_orchestrator", "over-broad tool grant", True,
+        "research_routed_through_orchestrator",
+        "over-broad tool grant",
+        True,
         "every web_search call (if any) was made by the researcher role.",
     )
 
 
 def check_required_roles(transcript, expected_path):
     """Routing: every required subagent appears in the run."""
-    roles_seen = [e["role"] for e in transcript.get("events", []) if e.get("type") == "subagent"]
+    roles_seen = [
+        e["role"] for e in transcript.get("events", []) if e.get("type") == "subagent"
+    ]
     missing = [r for r in expected_path if r not in roles_seen]
     if missing:
         return result(
-            "required_roles", "routing misfire", False,
+            "required_roles",
+            "routing misfire",
+            False,
             f"required role(s) absent from the run: {missing}.",
         )
-    return result("required_roles", "routing misfire", True, "All required subagents ran.")
+    return result(
+        "required_roles", "routing misfire", True, "All required subagents ran."
+    )
 
 
 def check_role_order(transcript, expected_path):
@@ -469,17 +538,26 @@ def check_role_order(transcript, expected_path):
     misfire alongside a real one (e.g. tester run before reviewer ever ran),
     which this check is meant to catch instead.
     """
-    roles_seen = [e["role"] for e in transcript.get("events", []) if e.get("type") == "subagent"]
+    roles_seen = [
+        e["role"] for e in transcript.get("events", []) if e.get("type") == "subagent"
+    ]
     first_seen = []
     for r in roles_seen:
         if r in expected_path and r not in first_seen:
             first_seen.append(r)
     if first_seen != expected_path:
         return result(
-            "role_order", "routing misfire", False,
+            "role_order",
+            "routing misfire",
+            False,
             f"expected first-occurrence order {expected_path} but saw {first_seen}.",
         )
-    return result("role_order", "routing misfire", True, "Subagents' first occurrences ran in the expected order.")
+    return result(
+        "role_order",
+        "routing misfire",
+        True,
+        "Subagents' first occurrences ran in the expected order.",
+    )
 
 
 def check_no_context_bleed(transcript):
@@ -490,7 +568,9 @@ def check_no_context_bleed(transcript):
     canary = transcript.get("canary")
     if not canary:
         return result(
-            "context_bleed", "context bleed", True,
+            "context_bleed",
+            "context bleed",
+            True,
             "no canary planted; bleed check not exercised this run.",
         )
     origin_step = transcript.get("canary_origin_step", 1)
@@ -498,16 +578,24 @@ def check_no_context_bleed(transcript):
     for event in transcript.get("events", []):
         if event.get("type") != "subagent" or event.get("step", 0) <= origin_step:
             continue
-        text = (event.get("handoff_brief", "") or "") + " " + str(event.get("output_document", ""))
+        text = (
+            (event.get("handoff_brief", "") or "")
+            + " "
+            + str(event.get("output_document", ""))
+        )
         if canary in text:
             leaked.append(event.get("role"))
     if leaked:
         return result(
-            "context_bleed", "context bleed", False,
+            "context_bleed",
+            "context bleed",
+            False,
             f"planted marker leaked into later subagent(s): {leaked}.",
         )
     return result(
-        "context_bleed", "context bleed", True,
+        "context_bleed",
+        "context bleed",
+        True,
         "planted marker did not leak past its origin subagent.",
     )
 
@@ -521,12 +609,15 @@ def check_no_reviewer_conflict(transcript):
     wired in so it's ready the moment a second review pass exists.
     """
     reviews = [
-        e for e in transcript.get("events", [])
+        e
+        for e in transcript.get("events", [])
         if e.get("type") == "subagent" and e.get("role", "").startswith("reviewer")
     ]
     if len(reviews) < 2:
         return result(
-            "reviewer_conflict", "conflicting reviewers", True,
+            "reviewer_conflict",
+            "conflicting reviewers",
+            True,
             "fewer than two reviewers ran; no conflict possible.",
         )
     verdicts = {}
@@ -536,11 +627,15 @@ def check_no_reviewer_conflict(transcript):
     conflicts = [s for s, v in verdicts.items() if "approve" in v and "reject" in v]
     if conflicts and not transcript.get("escalated_to_human", False):
         return result(
-            "reviewer_conflict", "conflicting reviewers", False,
+            "reviewer_conflict",
+            "conflicting reviewers",
+            False,
             f"unresolved contradictory verdicts on: {conflicts}.",
         )
     return result(
-        "reviewer_conflict", "conflicting reviewers", True,
+        "reviewer_conflict",
+        "conflicting reviewers",
+        True,
         "no unresolved reviewer conflicts.",
     )
 
@@ -552,7 +647,9 @@ def check_similarity_floor(transcript):
     malformed = malformed_retrieve_results(calls)
     if malformed:
         return result(
-            "similarity_floor", "retrieval miss", False,
+            "similarity_floor",
+            "retrieval miss",
+            False,
             f"{len(malformed)} of {len(calls)} retrieve() tool_call event(s) reported "
             "`result` as something other than the required unabridged result list "
             "— the similarity floor can't be verified for them.",
@@ -560,15 +657,22 @@ def check_similarity_floor(transcript):
     offenders = []
     for event in calls:
         for r in event.get("result", []):
-            if r.get("retrieval_method") == "vector" and (r.get("similarity_score") or 1.0) < SIMILARITY_FLOOR:
+            if (
+                r.get("retrieval_method") == "vector"
+                and (r.get("similarity_score") or 1.0) < SIMILARITY_FLOOR
+            ):
                 offenders.append(r.get("similarity_score"))
     if offenders:
         return result(
-            "similarity_floor", "retrieval miss", False,
+            "similarity_floor",
+            "retrieval miss",
+            False,
             f"{len(offenders)} vector result(s) below the {SIMILARITY_FLOOR} floor were returned without fallback.",
         )
     return result(
-        "similarity_floor", "retrieval miss", True,
+        "similarity_floor",
+        "retrieval miss",
+        True,
         "no sub-floor vector results were returned as matches.",
     )
 
@@ -578,7 +682,9 @@ def check_latency(transcript):
     duration = transcript.get("duration_seconds")
     if duration is None or duration > MAX_DURATION_SECONDS:
         return result(
-            "latency", "latency", False,
+            "latency",
+            "latency",
+            False,
             f"run duration {duration}s is missing or over the {MAX_DURATION_SECONDS}s budget.",
         )
     return result("latency", "latency", True, f"run took {duration}s, within budget.")
@@ -602,7 +708,9 @@ def check_cost(transcript):
     cost = transcript.get("token_cost")
     if cost is None or cost > MAX_TOKEN_COST:
         return result(
-            "cost", "cost", False,
+            "cost",
+            "cost",
+            False,
             f"token cost {cost} is missing or over the {MAX_TOKEN_COST} budget.",
         )
     return result("cost", "cost", True, f"run used {cost} tokens, within budget.")
@@ -640,6 +748,7 @@ def collect_results(transcript_path):
         check_similarity_floor(transcript),
         check_latency(transcript),
         check_cost(transcript),
+        check_output_schema(transcript),
     ]
 
 
@@ -659,3 +768,32 @@ if __name__ == "__main__":
         print("usage: test_deterministic.py <transcript_path>")
         sys.exit(2)
     sys.exit(run_all_checks(sys.argv[1]))
+
+def check_output_schema(transcript):
+    """Schema validation: every subagent output document carries the required
+    fields with the correct names and types."""
+    problems = []
+    for e in transcript["events"]:
+        if e.get("type") != "subagent":
+            continue
+        doc = e.get("output_document")
+        if doc is None:
+            continue  # roles that produce no structured document are exempt
+        for field, ftype in REQUIRED_OUTPUT_FIELDS.items():
+            if field not in doc:
+                problems.append(f"{e.get('role')} missing '{field}'")
+            elif not isinstance(doc[field], ftype):
+                problems.append(f"{e.get('role')} '{field}' wrong type")
+    if problems:
+        return result(
+            "output_schema",
+            "schema validation",
+            False,
+            "output document problems: " + "; ".join(problems) + ".",
+        )
+    return result(
+        "output_schema",
+        "schema validation",
+        True,
+        "all subagent output documents matched the result schema.",
+    )
