@@ -27,3 +27,13 @@
 - **Fix layer:** Tool (retrieval server configuration)
 - **Fix applied:** `SIMILARITY_THRESHOLD` restored to 0.65 and the `keyword_search(...)` fallback call restored in `vector_search()`, `mcp/retrieval/server.py`
 - **After:** PASS. RUN-20261214-204915: no sub-floor vector results returned; one query correctly fell back to keyword search instead.
+
+### 2026-12-14: Schema validation failure (wrong output document key)
+
+- **Failure mode:** Schema validation failure
+- **Check that caught it:** output_schema (deterministic, new — added this run)
+- **Before:** FAIL (once the check existed). RUN-20261214-215916 (HO-03 rerun): implementer's output_document reported `citations` instead of the required `citation_list`.
+- **Root-cause hypothesis:** `.claude/agents/implementer.md`'s transcript-reporting template named the field `citations`, which doesn't match the result schema's required `citation_list` key — no deterministic check previously validated output_document field names, so the mismatch was silent.
+- **Fix layer:** Agent instructions (implementer.md) + harness (new check_output_schema added to eval/test_deterministic.py)
+- **Fix applied:** implementer.md's template corrected back to `citation_list`; `check_output_schema` added to eval/test_deterministic.py to validate every subagent output_document against REQUIRED_OUTPUT_FIELDS going forward.
+- **After:** PASS. RUN-20261214-221109: implementer's output_document correctly reports `citation_list`.
