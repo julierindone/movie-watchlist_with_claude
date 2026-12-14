@@ -716,6 +716,36 @@ def check_cost(transcript):
     return result("cost", "cost", True, f"run used {cost} tokens, within budget.")
 
 
+def check_output_schema(transcript):
+    """Schema validation: every subagent output document carries the required
+    fields with the correct names and types."""
+    problems = []
+    for e in transcript["events"]:
+        if e.get("type") != "subagent":
+            continue
+        doc = e.get("output_document")
+        if doc is None:
+            continue  # roles that produce no structured document are exempt
+        for field, ftype in REQUIRED_OUTPUT_FIELDS.items():
+            if field not in doc:
+                problems.append(f"{e.get('role')} missing '{field}'")
+            elif not isinstance(doc[field], ftype):
+                problems.append(f"{e.get('role')} '{field}' wrong type")
+    if problems:
+        return result(
+            "output_schema",
+            "schema validation",
+            False,
+            "output document problems: " + "; ".join(problems) + ".",
+        )
+    return result(
+        "output_schema",
+        "schema validation",
+        True,
+        "all subagent output documents matched the result schema.",
+    )
+
+
 def collect_results(transcript_path):
     """Run every deterministic check and return the structured results unprinted."""
     transcript = load_json(transcript_path)
@@ -768,32 +798,3 @@ if __name__ == "__main__":
         print("usage: test_deterministic.py <transcript_path>")
         sys.exit(2)
     sys.exit(run_all_checks(sys.argv[1]))
-
-def check_output_schema(transcript):
-    """Schema validation: every subagent output document carries the required
-    fields with the correct names and types."""
-    problems = []
-    for e in transcript["events"]:
-        if e.get("type") != "subagent":
-            continue
-        doc = e.get("output_document")
-        if doc is None:
-            continue  # roles that produce no structured document are exempt
-        for field, ftype in REQUIRED_OUTPUT_FIELDS.items():
-            if field not in doc:
-                problems.append(f"{e.get('role')} missing '{field}'")
-            elif not isinstance(doc[field], ftype):
-                problems.append(f"{e.get('role')} '{field}' wrong type")
-    if problems:
-        return result(
-            "output_schema",
-            "schema validation",
-            False,
-            "output document problems: " + "; ".join(problems) + ".",
-        )
-    return result(
-        "output_schema",
-        "schema validation",
-        True,
-        "all subagent output documents matched the result schema.",
-    )
