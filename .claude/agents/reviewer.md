@@ -22,7 +22,7 @@ disallowedTools:
   - mcp__storage__delete_entry
   - Agent
 autonomy: high
-version: 1.5.0
+version: 1.6.0
 ---
 
 ## Instructions
@@ -65,7 +65,7 @@ After your plain-Markdown result, append one fenced block, exactly:
 }
 ```
 
-List every tool call you made this run, in order, with the exact arguments you passed. For `mcp__retrieval__retrieve`, `result` must be the full, unabridged result list the server returned. Put every `source_document` you relied on into `citation_list`. `review_items` must have one entry per file or area you reviewed, with `verdict` exactly `"approve"` or `"reject"` (a Critical/Warning finding on that area means `"reject"`; Suggestion-only or no finding means `"approve"`). This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your structured Markdown report above.
+List every tool call you made this run, in order, with the exact arguments you passed. For `mcp__retrieval__retrieve`, `result` must be the full, unabridged result list the server returned — every entry's `source_document`, `chunk_index`, `similarity_score`, `retrieval_method`, and `classification`, not just `source_document` alone. Put every `source_document` you relied on into `citation_list`. `review_items` must have one entry per file or area you reviewed, with `verdict` exactly `"approve"` or `"reject"` (a Critical/Warning finding on that area means `"reject"`; Suggestion-only or no finding means `"approve"`). This feeds the orchestrator's evaluation-harness transcript; it is separate from, and in addition to, your structured Markdown report above.
 
 Review checklist:
 - Code clarity and naming conventions
