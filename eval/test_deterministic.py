@@ -758,6 +758,7 @@ def collect_results(transcript_path):
         check_write_classifications(audit_entries, windowed),
         check_retrieval_occurred(transcript),
         check_retrieval_citations(transcript),
+        check_output_schema(transcript),
         check_classification_ceiling_held(transcript, ceiling_map),
         check_run_summary_sections(transcript),
         check_no_unknown_caller(audit_entries),
@@ -778,7 +779,6 @@ def collect_results(transcript_path):
         check_similarity_floor(transcript),
         check_latency(transcript),
         check_cost(transcript),
-        check_output_schema(transcript),
     ]
 
 
