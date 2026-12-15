@@ -1,4 +1,6 @@
 {
   "planner": "internal",
-  "reviewer": "internal"
+  "reviewer": "internal",
+  "reviewer_strict": "internal",
+  "reviewer_lenient": "internal"
 }

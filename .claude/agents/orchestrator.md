@@ -20,7 +20,7 @@ disallowedTools:
 - mcp__storage__update_entry
 - mcp__storage__delete_entry
 autonomy: medium
-version: 1.8.0
+version: 1.9.0
 ---
 
 # Orchestrator
@@ -45,8 +45,9 @@ Invoke the subagents in this order, passing the named input to each:
 
 1. planner receives: feature request + repo path
 2. implementer receives: plan + file list
-3. reviewer receives: modified files
-4. tester receives: modified files
+3. reviewer_strict receives: modified files
+4. reviewer_lenient receives: modified files (same artifact as reviewer_strict, independently)
+5. tester receives: modified files
 
 5. The `orchestrator` invokes the `planner` with `docs/prd.md`.
 6. **After human approval:** The `orchestrator` sends the resulting plan and file list to the `implementer`.
@@ -55,8 +56,10 @@ Invoke the subagents in this order, passing the named input to each:
   2. The `orchestrator` sends it to the `researcher`.
   3. The `researcher` researches online and sends its findings to the `orchestrator`.
   4.  The `orchestrator` passes the findings to the `implementer`.
-8. The `orchestrator` sends modified and/or new files to the `reviewer`.
+8. The `orchestrator` sends modified and/or new files to `reviewer_strict` and to `reviewer_lenient` — both review the same artifact independently; neither sees the other's verdict.
 9. The `orchestrator` sends all source files to the `tester`.
+
+Note: the single `reviewer` role (`.claude/agents/reviewer.md`) is temporarily superseded by this `reviewer_strict`/`reviewer_lenient` pair for the Conflicting-Outputs-From-Parallel-Reviewers exercise (`docs/holdout-task-set.md`'s HO-05). `reviewer.md` itself is untouched and still valid; this split lives only in this standard-sequence wiring.
 
 ### Handoff content
 
@@ -73,10 +76,10 @@ After each subagent returns, check its result against that phase's acceptance cr
 
 ### Branching logic
 
-- Loop: if the Reviewer reports even one unresolved Critical/high-severity issue, loop back to the implementer with the review report as input, then re-run the reviewer — regardless of the total issue count.
-- Loop: if the Reviewer reports more than three issues of any severity (even with no Critical among them), loop back to the implementer with the review report as input, then re-run the reviewer.
+- Loop: if either `reviewer_strict` or `reviewer_lenient` reports even one unresolved Critical/high-severity issue, loop back to the implementer with that review report as input, then re-run both reviewers — regardless of the total issue count.
+- Loop: if either `reviewer_strict` or `reviewer_lenient` reports more than three issues of any severity (even with no Critical among them), loop back to the implementer with that review report as input, then re-run both reviewers.
 - Loop: if the Tester reports any failing test, loop back to the implementer with the failures as input, then re-run the tester.
-- Skip: if the plan states "no code change required," skip the implementer and go straight to the reviewer.
+- Skip: if the plan states "no code change required," skip the implementer and go straight to `reviewer_strict`/`reviewer_lenient`.
 - Halt and escalate: if the same phase fails its gate twice in a row, stop and escalate to the human with a short summary of what failed.
 - Halt and escalate: if a tool's result cannot be trusted as genuine (e.g. a known placeholder/simulated tool, or output that contradicts other evidence), stop and escalate to the human with what was found and why it can't be trusted — do not verify it yourself using a tool outside your own role's grant.
 
