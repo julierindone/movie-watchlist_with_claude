@@ -1,6 +1,6 @@
 # Project Memory Index
 
-Last updated: 2026-11-29
+Last updated: 2026-12-16
 Maintained by: Julie Rindone
 
 ## Active entries
@@ -28,6 +28,8 @@ Maintained by: Julie Rindone
 - `decisions/decision-010.md` — Records the fix for TV/miniseries titles resolving to `[]`: `findTmdbId()` also checks `tv_results` and returns `{ id, mediaType }`; `fetchWatchProviders()` uses `mediaType` to hit `/movie/` or `/tv/` accordingly. Recorded 2026-11-12. Review by 2027-02-10.
 
 - `decisions/decision-011.md` — Records native tag-autocomplete (PRD v1.3.0): a single static `<datalist id="tag-datalist">` in `watchlist.html` outside `#main-wrapper`, wired via `list="tag-datalist"` on each card's `.tag-input` (`src/render.js`), rebuilt by a new `buildTagDatalistOptionsHtml()` reusing `getAvailableTags()` inside the existing `populateTagFilterOptions()` (no new call site). Also records that `populateTagFilterOptions()`'s single shared early-return guard became two independent per-element guards (`#tag-filter-select` and `#tag-datalist`), a behavior change future work on that function should know about. Recorded 2026-11-29. Review by 2027-02-27.
+
+- `decisions/decision-012.md` — Records the watchlist-removal confirmation dialog: a new `confirmRemoveFromWatchlist(movieTitle)` in `src/helpers.js` (resolves `true`/`false` from a `<dialog>`'s own non-bubbling `close` event — including the native Escape-key default `returnValue` of `''`, and `false`/fail-closed via a `.catch()` if `showModal()` itself throws — or `true` if the dialog is missing), an identical `<dialog id="remove-confirm-dialog" aria-describedby="remove-confirm-message">` outside `#main-wrapper` on both `watchlist.html` and `index.html`, `handleWatchlistIconClick()` in `src/watchlist.js` now `await`s confirmation before calling `removeFromWatchlist()` (any non-confirmation is a full no-op), and a new data-modification log line added to `removeFromWatchlist()`. Across three passes (initial pass flagging then resolving the `src/watchlist.test.js` truncation gap, then a `reviewer_strict` fix-loop pass fixing two Warning-level findings — missing Escape-key test coverage, and no failure handling around `showModal()`'s `InvalidStateError`, fixed via `.catch()` rather than a literal `try/catch` since a synchronous executor throw auto-rejects a `Promise` rather than propagating out — plus two of three non-blocking Suggestions), the test file reached 126 total `it()` blocks. One Suggestion (duplicated `<dialog>` markup across the two HTML files) is left as documented, unfixed debt: this project has no templating/build step to deduplicate static HTML across pages. No other gaps remain. Recorded 2026-12-16, updated 2026-12-16 (twice).
 
 - `feedback_test_runner_escalation.md` — When the Tester hits the placeholder `test_runner` tool, run real vitest myself and present one combined confirmation ask, not a multi-step back-and-forth; human checkpoint itself stays. Recorded 2026-12-07.
 

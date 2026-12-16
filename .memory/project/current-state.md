@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-11-29
+Last updated: 2026-12-16
 Rewritten in place, not appended to — see `docs/memory-architecture.md` for why.
 
 ## Shipped
@@ -25,7 +25,7 @@ Rewritten in place, not appended to — see `docs/memory-architecture.md` for wh
 
 ## Follow-ups — do not block the shipped feature, but need a human
 
-- The TMDb choice and request/response shape in `src/streamingFetch.js` are based on moderate-confidence research (the researcher's web-search tool was non-functional for this query, so it answered from training knowledge only). A human should spot-check the real TMDb API docs and correct the code if the shape differs. See `decisions/decision-009.md`.
+- The TMDb choice and request/response shape in `src/streamingFetch.js` are based on moderate-confidence research (the researcher's web-search tool was non-functional for this query, so it answered from training knowledge only). A human should spot-check the real TMDb API docs and correct the code if the shape differs. See `decisions/decision-009.md` and `docs/tmdb-api-implementation-notes.md` (HO-07, 2026-12-16) for the endpoint/auth/response-shape summary with per-fact provenance, plus two open rate-limit and cost-tier research questions. A Researcher pass was attempted for those two questions on 2026-12-16, but its `web_search` tool was confirmed non-functional that session (identical canned, unrelated answer returned for both TMDb queries and an unrelated control query) — no new information was obtained. Both questions are still genuinely open; a future session should check whether a working search tool is available before re-attempting, or have a human check TMDb's documentation directly, rather than assuming this hasn't been tried.
 - No real `VITE_TMDB_API_KEY` value exists in `.env` yet (none was available, and fabricating one is disallowed). Every `fetchStreamingProviders` call will fail auth and resolve to `[]` until a human adds a real key.
 - Unconfirmed: TMDb's provider data may carry a JustWatch attribution requirement for UI display. Not actioned this pass (no CSS/UI change authorized beyond what's shipped) — a human should confirm and decide separately.
 - **Security:** `buildTagOptionsHtml()` in `src/watchlist.js` (the tag-filter `<select>`, `decisions/decision-006.md`) interpolates user-typed tag text into `<option value="${tag}">${tag}</option>` with no escaping — a tag like `foo" onmouseover="alert(1)` creates a live attribute-breakout, an actual stored XSS, not theoretical. Found 2026-11-29 during review of the tag-autocomplete PR (`decisions/decision-011.md`), which added proper `escapeHtml()` use to a sibling function on the same data but didn't touch this pre-existing one. Deliberately logged as a follow-up rather than fixed in that PR (human's call, to keep that PR's scope to the autocomplete feature) — needs its own fix: escape `tag` the same way `buildTagDatalistOptionsHtml()` and `generateTagChipHtml()` already do.

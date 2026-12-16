@@ -87,3 +87,13 @@
 - `reviewer_conflict`'s self-correction-vs-conflict blind spot is latent in any reviewer fix-loop, not just HO-06.
 - One upstream cause (abbreviated retrieve() logging) fanned out into 3 checks failing across 6 tasks — raw failure counts can overstate a problem's breadth.
 - `role_order`'s `expected_path`-dedup bug will fail any future researcher-detour or retry task by construction, regardless of correctness.
+
+### 2026-12-16: Reviewer-split missing retrieval grant
+
+- **Failure mode:** `reviewer_strict`/`reviewer_lenient` can't retrieve Lessons Learned
+- **Check that caught it:** none (deterministic harness doesn't check tool-grant completeness, only grant violations) — surfaced via both roles' own tool-call reports in Run 006
+- **Before:** FAIL. Every `mcp__retrieval__retrieve` call from either role rejected: "role has no retrieval grant. Granted roles: ['planner', 'reviewer']"
+- **Root-cause hypothesis:** The retrieval grant's allowed-roles list still only names `reviewer`; the `reviewer_strict`/`reviewer_lenient` split never got added to it
+- **Fix layer:** Role/tool-grant configuration
+- **Fix applied:** None yet
+- **After:** N/A — still broken as of Run 006
