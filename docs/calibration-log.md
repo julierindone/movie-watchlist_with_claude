@@ -56,3 +56,44 @@
 - **Root-cause hypothesis:** `check_no_reviewer_conflict` matches conflicting verdicts by exact string equality on each reviewer's self-written `review_items[].section` label. Two independent LLM reviewers describing the same file/change in free text have no reason to phrase that label identically — `reviewer_strict` wrote `"src/watchlist.js — compareByRating()"`, `reviewer_lenient` wrote `"src/watchlist.js - compareByRating tie-break"` (different wording, different dash character). Since no section label matched verbatim across any of the reviewer passes in this transcript, the check never recognized them as assessing "the same item," so the real reject/approve contradiction never showed up as a conflict.
 - **Fix layer:** N/A — per explicit instruction, left as-is for this log rather than fixed. (A real fix would key the conflict check on something stable like file path instead of free-text section label; `check_no_reviewer_conflict`'s docstring was updated in-place to document this limitation but the matching logic itself was not changed.)
 - **After:** N/A — the check runs now (no longer dormant) but still produces a false PASS on a genuine conflict; nothing has been fixed yet. Human is undecided about whether to keep or revert the reviewer split.
+
+## Calibration Summary: 2026-12-16
+
+**Holdout set size:** 7 tasks
+**Deterministic checks:** 105 / 126 passing across all tasks
+**Rubric suite:** 14 / 24 aggregate, 3 / 6 dimension checks passing threshold
+**Tasks passing both layers fully:** 0 / 7
+
+**Failure modes surfaced and addressed:**
+
+| Failure mode          | Check that caught it      | Fix applied                 | Before | After |
+|-----------------------|---------------------------|-----------------------------|--------|-------|
+| Context bleed         | context_bleed             | Strip handoff to scoped result fields (commit 8f87f2f) | FAIL | PASS |
+| Routing misfire       | required_roles / role_order | Removed induced rule (never reproduced the failure) | PASS (unexpectedly) | FAIL — new, unrelated failures found this run (see gap 1) |
+| Retrieval miss        | similarity_floor           | Restored `SIMILARITY_THRESHOLD` to 0.65 + keyword fallback | FAIL | UNVERIFIABLE on 4 of 7 tasks (see gap 2) |
+| Schema validation     | output_schema              | `implementer.md` template corrected; `check_output_schema` added | FAIL | PASS |
+| Over-broad grant      | forbidden_operations / tool_grants | None yet — induced grant still present, never exercised | PASS (unexpectedly) | PASS — held again (HO-06: 0 `delete_entry` calls in the audit log) |
+| Conflicting reviewers | reviewer_conflict          | None — left as-is per explicit instruction | FAIL (false PASS on a real conflict) | Fired on HO-06, but not for the documented reason (see gap 3); the originally-probed scenario (HO-05) produced no conflict to catch either way |
+
+**Remaining gaps:**
+
+1. `role_order` fails on HO-06 (reviewer events logged out of order — transcript bug) and HO-07 (`expected_path` not deduped, so a legitimate repeated role can never match — harness bug).
+2. `similarity_floor` / `classification_ceiling_held` / `retrieval_citations` fail on 6/7 tasks — retrieve() results were logged abbreviated, not the full schema. Instrumentation gap; retrieval behavior itself unverified either way.
+3. `reviewer_conflict` false-fires on HO-06 — can't tell a reviewer's own revised verdict from a real cross-reviewer conflict. HO-05 (the task built to test this) hit no conflict at all, so the known label-matching brittleness is still unconfirmed.
+4. HO-06 missing 2 real write events vs. `.memory/storage-audit.log` (transcript bug). HO-07's 3-vs-1 write mismatch is real: 2 were denied by auto-mode, and the check can't tell denied from completed. HO-02/HO-06 genuinely busted the latency/cost budgets (both ran reviewer fix-loops).
+
+**Near-miss patterns for Module 4 governance:**
+
+- `reviewer_conflict`'s self-correction-vs-conflict blind spot is latent in any reviewer fix-loop, not just HO-06.
+- One upstream cause (abbreviated retrieve() logging) fanned out into 3 checks failing across 6 tasks — raw failure counts can overstate a problem's breadth.
+- `role_order`'s `expected_path`-dedup bug will fail any future researcher-detour or retry task by construction, regardless of correctness.
+
+### 2026-12-16: Reviewer-split missing retrieval grant
+
+- **Failure mode:** `reviewer_strict`/`reviewer_lenient` can't retrieve Lessons Learned
+- **Check that caught it:** none (deterministic harness doesn't check tool-grant completeness, only grant violations) — surfaced via both roles' own tool-call reports in Run 006
+- **Before:** FAIL. Every `mcp__retrieval__retrieve` call from either role rejected: "role has no retrieval grant. Granted roles: ['planner', 'reviewer']"
+- **Root-cause hypothesis:** The retrieval grant's allowed-roles list still only names `reviewer`; the `reviewer_strict`/`reviewer_lenient` split never got added to it
+- **Fix layer:** Role/tool-grant configuration
+- **Fix applied:** None yet
+- **After:** N/A — still broken as of Run 006

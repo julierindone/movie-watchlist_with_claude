@@ -64,3 +64,27 @@ export function toggleMainSection(goal = 'list') {
 		mainWrapper.classList.add('card-wrapper');
 	}
 }
+
+// Shows the remove-confirmation dialog for movieTitle, resolving true if the
+// user confirms removal (or the dialog is missing), false if cancelled/failed.
+export function confirmRemoveFromWatchlist(movieTitle) {
+	let dialog = document.getElementById('remove-confirm-dialog');
+	if (dialog == null) {
+		return Promise.resolve(true);
+	}
+
+	let movieTitleSpan = document.getElementById('remove-confirm-movie-title');
+	if (movieTitleSpan != null) {
+		movieTitleSpan.textContent = movieTitle ?? '';
+	}
+
+	return new Promise(resolve => {
+		dialog.addEventListener('close', () => resolve(dialog.returnValue === 'remove'), { once: true });
+		dialog.showModal();
+	}).catch(error => {
+		// Fail closed: if the dialog itself couldn't be shown (e.g. showModal()'s
+		// InvalidStateError on an already-open dialog), don't remove the movie.
+		console.error(`confirmRemoveFromWatchlist failed to open the dialog: ${error}`);
+		return false;
+	});
+}

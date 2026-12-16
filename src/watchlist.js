@@ -3,7 +3,7 @@ import { addDetailsToWatchlistItemError, renderHtml } from "./render.js";
 import { createMovieObject } from "./normalize.js";
 import { fetchFromImdbId } from "./fetch.js";
 import { fetchStreamingProviders } from "./streamingFetch.js";
-import { getSpaceSaver, getStoredPreference, setStoredPreference, escapeHtml } from "./helpers.js";
+import { getSpaceSaver, getStoredPreference, setStoredPreference, escapeHtml, confirmRemoveFromWatchlist } from "./helpers.js";
 export let watchlistArray = [];
 
 // Key used to persist the chosen watchlist sort order.
@@ -99,6 +99,11 @@ export async function handleWatchlistIconClick(eTarget) {
 
 	// add or remove as needed
 	if (onWatchlist(movie.imdbID)) {
+		// Confirm before removing; a cancel is a full no-op (no write/re-render).
+		let confirmedRemoval = await confirmRemoveFromWatchlist(movie.title);
+		if (!confirmedRemoval) {
+			return null;
+		}
 		removeFromWatchlist(movie);
 	}
 	else {
@@ -136,6 +141,7 @@ function removeFromWatchlist(movie) {
 	// remove movie from watchlist
 	let watchlistIndex = getWatchlistIndex(movie.imdbID);
 	watchlistArray.splice(watchlistIndex, 1);
+	console.log(`Removed "${movie.title}" (imdbID "${movie.imdbID}") from watchlist at ${new Date().toISOString()}.`);
 }
 
 function addToWatchList(movie) {
@@ -169,6 +175,7 @@ export function handleWatchedIconClick(eTarget) {
 }
 
 // Saves a trimmed note onto the matching watchlist movie and persists it.
+// Returns the trimmed note (or null only if no matching movie was found).
 export function handleNoteChange(movieImdbID, noteText) {
 	let movie = watchlistArray.find(movie => movie.imdbID === movieImdbID);
 	if (movie == null) {
@@ -181,12 +188,13 @@ export function handleNoteChange(movieImdbID, noteText) {
 
 	// Skip the write when the note is unchanged, so the log stays meaningful.
 	if ((movie.notes ?? '') === trimmedNote) {
-		return null;
+		return trimmedNote;
 	}
 
 	movie.notes = trimmedNote;
 	setLocalStorageWatchlist();
 	console.log(`Note updated for imdbID "${movieImdbID}" at ${new Date().toISOString()}.`);
+	return trimmedNote;
 }
 
 // Appends a new tag to the matching watchlist movie, then persists and re-renders.
@@ -228,6 +236,27 @@ export function handleRemoveTag(movieImdbID, tagText) {
 	movie.tags = (movie.tags ?? []).filter(tag => tag !== tagText);
 	setLocalStorageWatchlist();
 	populateTagFilterOptions();
+	renderHtml();
+}
+
+// Clears every tag from the matching watchlist movie, then persists and re-renders.
+// No-op (no write/log/render) when the movie already has zero tags.
+export function handleRemoveAllTags(movieImdbID) {
+	let movie = watchlistArray.find(movie => movie.imdbID === movieImdbID);
+	if (movie == null) {
+		getSpaceSaver('error');
+		console.error(`handleRemoveAllTags failed: no watchlist item found for imdbID "${movieImdbID}".`);
+		return null;
+	}
+
+	if ((movie.tags ?? []).length === 0) {
+		return null;
+	}
+
+	movie.tags = [];
+	setLocalStorageWatchlist();
+	populateTagFilterOptions();
+	console.log(`All tags cleared for imdbID "${movieImdbID}" at ${new Date().toISOString()}.`);
 	renderHtml();
 }
 
@@ -312,9 +341,12 @@ function compareByYear(movieA, movieB) {
 	return getYearValue(movieB.year) - getYearValue(movieA.year);
 }
 
-// Compares ratings numerically, highest to lowest.
+// Compares ratings numerically, highest to lowest; unrated movies sort last.
+// Equal ratings (including unrated vs. unrated) tie-break alphabetically by title.
 function compareByRating(movieA, movieB) {
-	return getRatingValue(movieB.rating) - getRatingValue(movieA.rating);
+	let ratingA = getRatingValue(movieA.rating);
+	let ratingB = getRatingValue(movieB.rating);
+	return ratingA === ratingB ? compareByTitle(movieA, movieB) : ratingB - ratingA;
 }
 
 // Compares user ratings numerically, highest to lowest; unrated movies sort last.
@@ -375,6 +407,47 @@ export function getStoredStreamingFilter() {
 // Persists the chosen streaming-availability filter, then re-renders the list.
 export function handleStreamingFilterChange(streamingStatus) {
 	setStoredPreference(STREAMING_FILTER_STORAGE_KEY, streamingStatus);
+	renderHtml();
+}
+
+// Resets the genre/watched/tag/streaming filters to "all" (each select independently
+// guarded), persists each via its own key, then renders once. Sort is untouched.
+export function handleClearAllFiltersClick() {
+	let anyFilterReset = false;
+
+	let genreFilterSelect = document.getElementById('genre-filter-select');
+	if (genreFilterSelect) {
+		genreFilterSelect.value = 'all';
+		setStoredPreference(FILTER_STORAGE_KEY, 'all');
+		anyFilterReset = true;
+	}
+
+	let watchedFilterSelect = document.getElementById('watched-filter-select');
+	if (watchedFilterSelect) {
+		watchedFilterSelect.value = 'all';
+		setStoredPreference(WATCHED_FILTER_STORAGE_KEY, 'all');
+		anyFilterReset = true;
+	}
+
+	let tagFilterSelect = document.getElementById('tag-filter-select');
+	if (tagFilterSelect) {
+		tagFilterSelect.value = 'all';
+		setStoredPreference(TAG_FILTER_STORAGE_KEY, 'all');
+		anyFilterReset = true;
+	}
+
+	let streamingFilterSelect = document.getElementById('streaming-filter-select');
+	if (streamingFilterSelect) {
+		streamingFilterSelect.value = 'all';
+		setStoredPreference(STREAMING_FILTER_STORAGE_KEY, 'all');
+		anyFilterReset = true;
+	}
+
+	// Only log when something was actually persisted; a page with none of the
+	// four selects present changed nothing, so there's nothing to audit.
+	if (anyFilterReset) {
+		console.log(`All filters cleared at ${new Date().toISOString()}.`);
+	}
 	renderHtml();
 }
 

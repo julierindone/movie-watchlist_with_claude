@@ -64,12 +64,22 @@
 						<option value="all">All</option>
 						<option value="available">Available to stream</option>
 					</select>
+					<button type="button" id="clear-filters-btn">Clear all filters</button>
 				</div>
 			</div>
 		</header>
 		<main id="main" class="main space-saver">
 			<div id="main-wrapper"></div>
 		</main>
+		<!-- kept outside #main-wrapper so it survives full re-renders of generateWatchlistHtml() -->
+		<dialog id="remove-confirm-dialog" aria-labelledby="remove-confirm-heading" aria-describedby="remove-confirm-message">
+			<h2 id="remove-confirm-heading">Remove from watchlist?</h2>
+			<p id="remove-confirm-message">Remove <span id="remove-confirm-movie-title"></span> from your watchlist?</p>
+			<form method="dialog">
+				<button value="cancel" autofocus>Cancel</button>
+				<button value="remove">Remove</button>
+			</form>
+		</dialog>
 	</div>
 	<script src="index.js" type="module"></script>
 	<script src="assets/vanilla-tilt.js" type="text/javascript"></script>

@@ -19,13 +19,14 @@ vi.mock('./streamingFetch.js', () => ({
 
 vi.mock('./helpers.js', () => ({
 	getSpaceSaver: vi.fn(),
+	confirmRemoveFromWatchlist: vi.fn(() => Promise.resolve(true)),
 }));
 
 import { resultsArray } from './search.js';
 import { addDetailsToWatchlistItemError, renderHtml } from './render.js';
 import { fetchFromImdbId } from './fetch.js';
 import { fetchStreamingProviders } from './streamingFetch.js';
-import { getSpaceSaver } from './helpers.js';
+import { getSpaceSaver, confirmRemoveFromWatchlist } from './helpers.js';
 import { handleWatchlistIconClick, watchlistArray, onWatchlist } from './watchlist.js';
 
 function createFakeIconTarget(imdbId, detailsDiv = {}) {
@@ -98,6 +99,153 @@ describe('handleWatchlistIconClick', () => {
 
 		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlist', JSON.stringify(watchlistArray));
 		expect(renderHtml).toHaveBeenCalled();
+	});
+});
+
+// Covers the removal-confirmation dialog (decision-016): handleWatchlistIconClick now awaits
+// confirmRemoveFromWatchlist() before removing, and a cancel must be a complete no-op.
+describe('handleWatchlistIconClick - removal confirmation', () => {
+	it('removes the movie, persists it, and re-renders when the user confirms removal', async () => {
+		const movie = createFullMovie('tt0098258');
+		watchlistArray.push(movie);
+		global.document.getElementById = vi.fn(id => (id === 'watchlist-page' ? {} : null));
+		confirmRemoveFromWatchlist.mockResolvedValueOnce(true);
+
+		await handleWatchlistIconClick(createFakeIconTarget('tt0098258'));
+
+		expect(confirmRemoveFromWatchlist).toHaveBeenCalledWith('Say Anything');
+		expect(watchlistArray).toHaveLength(0);
+		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlist', JSON.stringify(watchlistArray));
+		expect(renderHtml).toHaveBeenCalled();
+	});
+
+	it('leaves the watchlist, localStorage, and render fully untouched when the user cancels removal', async () => {
+		const movie = createFullMovie('tt0098258');
+		watchlistArray.push(movie);
+		global.document.getElementById = vi.fn(id => (id === 'watchlist-page' ? {} : null));
+		confirmRemoveFromWatchlist.mockResolvedValueOnce(false);
+
+		const result = await handleWatchlistIconClick(createFakeIconTarget('tt0098258'));
+
+		expect(result).toBeNull();
+		expect(watchlistArray).toHaveLength(1);
+		expect(watchlistArray[0].imdbID).toBe('tt0098258');
+		expect(global.localStorage.setItem).not.toHaveBeenCalled();
+		expect(renderHtml).not.toHaveBeenCalled();
+	});
+
+	it('logs the removal only when confirmed, not when cancelled', async () => {
+		const movie = createFullMovie('tt0098258');
+		watchlistArray.push(movie);
+		global.document.getElementById = vi.fn(id => (id === 'watchlist-page' ? {} : null));
+		const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+		confirmRemoveFromWatchlist.mockResolvedValueOnce(false);
+		await handleWatchlistIconClick(createFakeIconTarget('tt0098258'));
+		expect(consoleSpy).not.toHaveBeenCalled();
+
+		confirmRemoveFromWatchlist.mockResolvedValueOnce(true);
+		await handleWatchlistIconClick(createFakeIconTarget('tt0098258'));
+		expect(consoleSpy).toHaveBeenCalledWith(expect.stringMatching(/^Removed "Say Anything" \(imdbID "tt0098258"\) from watchlist at .+\.$/));
+
+		consoleSpy.mockRestore();
+	});
+});
+
+// Tests the real (unmocked) confirmRemoveFromWatchlist from src/helpers.js directly, via
+// vi.importActual — the rest of this file mocks './helpers.js', so handleWatchlistIconClick's
+// own tests above only ever see the mock, not this function's actual dialog-interaction logic.
+describe('confirmRemoveFromWatchlist (real implementation)', () => {
+	function createFakeDialog() {
+		let closeHandler;
+		return {
+			returnValue: '',
+			showModal: vi.fn(),
+			addEventListener: vi.fn((eventName, handler) => {
+				if (eventName === 'close') closeHandler = handler;
+			}),
+			triggerClose() {
+				closeHandler();
+			},
+		};
+	}
+
+	it('resolves true when the dialog closes with returnValue "remove"', async () => {
+		const { confirmRemoveFromWatchlist: realConfirmRemoveFromWatchlist } = await vi.importActual('./helpers.js');
+		const dialog = createFakeDialog();
+		const movieTitleSpan = { textContent: '' };
+		global.document.getElementById = vi.fn(id => {
+			if (id === 'remove-confirm-dialog') return dialog;
+			if (id === 'remove-confirm-movie-title') return movieTitleSpan;
+			return null;
+		});
+
+		const resultPromise = realConfirmRemoveFromWatchlist('Say Anything');
+		dialog.returnValue = 'remove';
+		dialog.triggerClose();
+
+		await expect(resultPromise).resolves.toBe(true);
+		expect(movieTitleSpan.textContent).toBe('Say Anything');
+		expect(dialog.showModal).toHaveBeenCalled();
+	});
+
+	it('resolves false when the dialog closes with any other returnValue (e.g. "cancel")', async () => {
+		const { confirmRemoveFromWatchlist: realConfirmRemoveFromWatchlist } = await vi.importActual('./helpers.js');
+		const dialog = createFakeDialog();
+		global.document.getElementById = vi.fn(id => (id === 'remove-confirm-dialog' ? dialog : null));
+
+		const resultPromise = realConfirmRemoveFromWatchlist('Say Anything');
+		dialog.returnValue = 'cancel';
+		dialog.triggerClose();
+
+		await expect(resultPromise).resolves.toBe(false);
+	});
+
+	it('resolves false when the dialog closes via Escape (native default returnValue of "")', async () => {
+		const { confirmRemoveFromWatchlist: realConfirmRemoveFromWatchlist } = await vi.importActual('./helpers.js');
+		const dialog = createFakeDialog();
+		global.document.getElementById = vi.fn(id => (id === 'remove-confirm-dialog' ? dialog : null));
+
+		const resultPromise = realConfirmRemoveFromWatchlist('Say Anything');
+		dialog.returnValue = '';
+		dialog.triggerClose();
+
+		await expect(resultPromise).resolves.toBe(false);
+	});
+
+	it('resolves true immediately without calling showModal when the dialog element is not found on the page', async () => {
+		const { confirmRemoveFromWatchlist: realConfirmRemoveFromWatchlist } = await vi.importActual('./helpers.js');
+		global.document.getElementById = vi.fn(() => null);
+
+		await expect(realConfirmRemoveFromWatchlist('Say Anything')).resolves.toBe(true);
+	});
+
+	it('resolves false instead of rejecting, and logs the error, when dialog.showModal() throws (e.g. InvalidStateError on an already-open dialog)', async () => {
+		const { confirmRemoveFromWatchlist: realConfirmRemoveFromWatchlist } = await vi.importActual('./helpers.js');
+		const dialog = createFakeDialog();
+		dialog.showModal = vi.fn(() => { throw new Error('InvalidStateError: The dialog is already open as a modal.'); });
+		global.document.getElementById = vi.fn(id => (id === 'remove-confirm-dialog' ? dialog : null));
+		const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+		await expect(realConfirmRemoveFromWatchlist('Say Anything')).resolves.toBe(false);
+		expect(consoleErrorSpy).toHaveBeenCalled();
+
+		consoleErrorSpy.mockRestore();
+	});
+
+	it('sets the movie-title span to an empty string instead of "undefined"/"null" when movieTitle is missing', async () => {
+		const { confirmRemoveFromWatchlist: realConfirmRemoveFromWatchlist } = await vi.importActual('./helpers.js');
+		const dialog = createFakeDialog();
+		const movieTitleSpan = { textContent: 'stale value' };
+		global.document.getElementById = vi.fn(id => {
+			if (id === 'remove-confirm-dialog') return dialog;
+			if (id === 'remove-confirm-movie-title') return movieTitleSpan;
+			return null;
+		});
+
+		realConfirmRemoveFromWatchlist(undefined);
+
+		expect(movieTitleSpan.textContent).toBe('');
 	});
 });
 
@@ -241,12 +389,14 @@ describe('handleWatchlistIconClick - null movie guard', () => {
 // From here down: tests for the persistent sort/filter and watched/unwatched toggle
 // feature. These re-mock './helpers.js' (last registration wins in Vitest) so that
 // getStoredPreference/setStoredPreference run for real against the fake localStorage
-// above, while getSpaceSaver stays mocked like the rest of this file.
+// above, while getSpaceSaver and confirmRemoveFromWatchlist stay mocked like the rest
+// of this file.
 vi.mock('./helpers.js', async (importOriginal) => {
 	const actualHelpers = await importOriginal();
 	return {
 		...actualHelpers,
 		getSpaceSaver: vi.fn(),
+		confirmRemoveFromWatchlist: vi.fn(() => Promise.resolve(true)),
 	};
 });
 
@@ -365,6 +515,26 @@ describe('handleSortChange', () => {
 		handleSortChange('rating');
 
 		expect(watchlistArray.map(m => m.imdbID)).toEqual(['tt2', 'tt1']);
+	});
+
+	it('tie-breaks two movies with equal parsed ratings alphabetically by title for a "rating" sort', () => {
+		watchlistArray.push(fakeMovie('tt1', 'Zoolander', '2001', '65%'), fakeMovie('tt2', 'Anchorman', '2004', '65%'));
+
+		handleSortChange('rating');
+
+		expect(watchlistArray.map(m => m.imdbID)).toEqual(['tt2', 'tt1']);
+	});
+
+	it('sorts unrated/unparseable-rating movies alphabetically by title among themselves, still after all rated movies, for a "rating" sort', () => {
+		watchlistArray.push(
+			fakeMovie('tt1', 'Zoolander', '2001', 'N/A'),
+			fakeMovie('tt2', 'Anchorman', '2004', undefined),
+			fakeMovie('tt3', 'Rated Movie', '2010', '90%')
+		);
+
+		handleSortChange('rating');
+
+		expect(watchlistArray.map(m => m.imdbID)).toEqual(['tt3', 'tt2', 'tt1']);
 	});
 
 	it('leaves an empty watchlist empty instead of erroring (empty/no-match case)', () => {
@@ -632,6 +802,7 @@ import {
 	handleNoteChange,
 	handleAddTag,
 	handleRemoveTag,
+	handleRemoveAllTags,
 	getStoredTagFilter,
 	handleTagFilterChange,
 	populateTagFilterOptions,
@@ -846,9 +1017,10 @@ describe('handleNoteChange', () => {
 		watchlistArray.push(movie);
 		const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
-		handleNoteChange('tt0098258', '  A cozy rewatch.  ');
+		const result = handleNoteChange('tt0098258', '  A cozy rewatch.  ');
 
 		expect(watchlistArray[0].notes).toBe('A cozy rewatch.');
+		expect(result).toBe('A cozy rewatch.');
 		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlist', JSON.stringify(watchlistArray));
 		expect(consoleSpy).toHaveBeenCalled();
 		consoleSpy.mockRestore();
@@ -888,8 +1060,31 @@ describe('handleNoteChange', () => {
 
 		const result = handleNoteChange('tt0098258', 'Already saved.');
 
-		expect(result).toBeNull();
+		expect(result).toBe('Already saved.');
 		expect(global.localStorage.setItem).not.toHaveBeenCalled();
+	});
+
+	it('returns the trimmed stored note (not null) when a whitespace-padded edit resolves to the same already-stored note', () => {
+		const movie = createFullMovie('tt0098258');
+		movie.notes = 'Already saved.';
+		watchlistArray.push(movie);
+
+		const result = handleNoteChange('tt0098258', '  Already saved.  ');
+
+		expect(result).toBe('Already saved.');
+		expect(global.localStorage.setItem).not.toHaveBeenCalled();
+	});
+
+	it('writes and returns an empty string (not null) when an existing note is cleared to blank', () => {
+		const movie = createFullMovie('tt0098258');
+		movie.notes = 'Some old note.';
+		watchlistArray.push(movie);
+
+		const result = handleNoteChange('tt0098258', '   ');
+
+		expect(result).toBe('');
+		expect(watchlistArray[0].notes).toBe('');
+		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlist', JSON.stringify(watchlistArray));
 	});
 });
 
@@ -1003,6 +1198,45 @@ describe('handleRemoveTag', () => {
 	});
 });
 
+describe('handleRemoveAllTags', () => {
+	it('clears all tags from the matching movie, persists, refreshes tag filter options, and re-renders for a normal call', () => {
+		const movie = createFullMovie('tt0098258');
+		movie.tags = ['classic', 'weekend'];
+		watchlistArray.push(movie);
+		const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+		handleRemoveAllTags('tt0098258');
+
+		expect(watchlistArray[0].tags).toEqual([]);
+		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlist', JSON.stringify(watchlistArray));
+		expect(renderHtml).toHaveBeenCalled();
+		consoleSpy.mockRestore();
+	});
+
+	it('is a no-op (no persist/render) when the movie already has no tags (empty/missing result)', () => {
+		const movie = createFullMovie('tt0098258');
+		watchlistArray.push(movie);
+
+		const result = handleRemoveAllTags('tt0098258');
+
+		expect(result).toBeNull();
+		expect(global.localStorage.setItem).not.toHaveBeenCalled();
+		expect(renderHtml).not.toHaveBeenCalled();
+	});
+
+	it('shows the space-saver error state and does not persist when no watchlist item matches the imdbID', () => {
+		const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+		const result = handleRemoveAllTags('tt9999999');
+
+		expect(getSpaceSaver).toHaveBeenCalledWith('error');
+		expect(consoleErrorSpy).toHaveBeenCalled();
+		expect(result).toBeNull();
+		expect(global.localStorage.setItem).not.toHaveBeenCalled();
+		consoleErrorSpy.mockRestore();
+	});
+});
+
 import { handleUserRatingChange } from './watchlist.js';
 
 describe('handleUserRatingChange', () => {
@@ -1086,5 +1320,112 @@ describe('handleSortChange (userRating)', () => {
 		expect(watchlistArray.map(m => m.imdbID)).toEqual(['tt3', 'tt1', 'tt2']);
 		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlistSort', 'userRating');
 		expect(renderHtml).toHaveBeenCalled();
+	});
+});
+
+import { handleClearAllFiltersClick } from './watchlist.js';
+
+describe('handleClearAllFiltersClick', () => {
+	function createFakeSelect() {
+		return { value: '' };
+	}
+
+	function mockAllFourSelectsPresent() {
+		const genreSelect = createFakeSelect();
+		const watchedSelect = createFakeSelect();
+		const tagSelect = createFakeSelect();
+		const streamingSelect = createFakeSelect();
+		global.document.getElementById = vi.fn(id => {
+			if (id === 'genre-filter-select') return genreSelect;
+			if (id === 'watched-filter-select') return watchedSelect;
+			if (id === 'tag-filter-select') return tagSelect;
+			if (id === 'streaming-filter-select') return streamingSelect;
+			return null;
+		});
+		return { genreSelect, watchedSelect, tagSelect, streamingSelect };
+	}
+
+	it('resets all four filter selects to "all" and persists each one under its own storage key for a normal call', () => {
+		const { genreSelect, watchedSelect, tagSelect, streamingSelect } = mockAllFourSelectsPresent();
+
+		handleClearAllFiltersClick();
+
+		expect(genreSelect.value).toBe('all');
+		expect(watchedSelect.value).toBe('all');
+		expect(tagSelect.value).toBe('all');
+		expect(streamingSelect.value).toBe('all');
+		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlistGenreFilter', 'all');
+		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlistWatchedFilter', 'all');
+		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlistTagFilter', 'all');
+		expect(global.localStorage.setItem).toHaveBeenCalledWith('watchlistStreamingFilter', 'all');
+	});
+
+	it('calls renderHtml() exactly once per click, not once per filter reset', () => {
+		mockAllFourSelectsPresent();
+
+		handleClearAllFiltersClick();
+
+		expect(renderHtml).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not throw, still clears the selects present, and logs (since at least one filter was actually reset) when some of the four filter selects are missing from the DOM', () => {
+		const genreSelect = createFakeSelect();
+		global.document.getElementById = vi.fn(id => (id === 'genre-filter-select' ? genreSelect : null));
+		const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+		expect(() => handleClearAllFiltersClick()).not.toThrow();
+		expect(genreSelect.value).toBe('all');
+		expect(renderHtml).toHaveBeenCalledTimes(1);
+		expect(consoleSpy).toHaveBeenCalled();
+		consoleSpy.mockRestore();
+	});
+
+	it('does not throw, still calls renderHtml() once, and does NOT log when none of the four filter selects are present (e.g. a page without them, so nothing was actually persisted)', () => {
+		global.document.getElementById = vi.fn(() => null);
+		const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+		expect(() => handleClearAllFiltersClick()).not.toThrow();
+		expect(renderHtml).toHaveBeenCalledTimes(1);
+		expect(global.localStorage.setItem).not.toHaveBeenCalled();
+		expect(consoleSpy).not.toHaveBeenCalled();
+		consoleSpy.mockRestore();
+	});
+
+	it('never reads or writes the sort preference when clearing filters', () => {
+		mockAllFourSelectsPresent();
+
+		handleClearAllFiltersClick();
+
+		expect(global.localStorage.getItem).not.toHaveBeenCalledWith('watchlistSort');
+		expect(global.localStorage.setItem).not.toHaveBeenCalledWith('watchlistSort', expect.anything());
+	});
+
+	it('logs that filters were cleared, with a timestamp, for a normal call', () => {
+		mockAllFourSelectsPresent();
+		const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+		handleClearAllFiltersClick();
+
+		expect(consoleSpy).toHaveBeenCalledWith(expect.stringMatching(/^All filters cleared at .+\.$/));
+		consoleSpy.mockRestore();
+	});
+
+	it('restores the full watchlist from getFilteredWatchlistArray() after clearing filters that had excluded some movies', () => {
+		mockAllFourSelectsPresent();
+		watchlistArray.push(
+			{ imdbID: 'tt1', genre: 'Comedy', watched: false, tags: ['classic'], streamingProviders: [] },
+			{ imdbID: 'tt2', genre: 'Horror', watched: true, tags: ['weekend'], streamingProviders: ['Netflix'] }
+		);
+		global.localStorage.store.watchlistGenreFilter = 'Horror';
+		global.localStorage.store.watchlistWatchedFilter = 'watched';
+		global.localStorage.store.watchlistTagFilter = 'weekend';
+		global.localStorage.store.watchlistStreamingFilter = 'available';
+
+		// Sanity check: active filters exclude tt1 before clearing.
+		expect(getFilteredWatchlistArray().map(m => m.imdbID)).toEqual(['tt2']);
+
+		handleClearAllFiltersClick();
+
+		expect(getFilteredWatchlistArray().map(m => m.imdbID)).toEqual(['tt1', 'tt2']);
 	});
 });

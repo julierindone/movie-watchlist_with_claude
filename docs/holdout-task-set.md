@@ -99,7 +99,3 @@ starting state, which a persistent repo does not give you for free on a rerun.
 ## Known gaps
 
 Record any task that cannot be passed here without modifying the task itself.
-
-### HO-05: no second reviewer role exists yet
-
-`movie-watchlist_with_claude` defines a single `reviewer` role (`.claude/agents/reviewer.md`, one line in `docs/routing-and-tool-grant-map.md`). HO-05 assumes two independent review passes (strict/lenient) and a conflict-resolution policy between them, neither of which exists in the current orchestrator design. Not runnable as written until either a second reviewer variant is added or the orchestrator gains a documented way to run the existing Reviewer twice under different instructions. Left unmodified per the holdout set's own lock rule; tracked here instead of weakening the task.
