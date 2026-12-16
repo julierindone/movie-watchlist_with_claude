@@ -196,13 +196,33 @@ def retrieve_tool_calls(transcript):
     ]
 
 
+def known_retrieval_failures(events):
+    """Of the given retrieve tool_call events, those reporting the documented
+    shape for a retrieve() call that itself errored (connection failure,
+    timeout, etc.) instead of returning a result list — `{"error": "<message>"}`,
+    per planner.md/reviewer.md's "Transcript reporting" instructions. This is a
+    real outage reported correctly, not malformed data, so checks below skip
+    verifying these events instead of failing on them."""
+    return [
+        e
+        for e in events
+        if isinstance(e.get("result"), dict) and "error" in e.get("result", {})
+    ]
+
+
 def malformed_retrieve_results(events):
-    """Of the given retrieve tool_call events, those whose `result` is not the
-    required unabridged list of result dicts (e.g. a subagent reported a
-    summary string instead, as its "Transcript reporting" instructions
-    explicitly forbid). Checks that iterate individual results must exclude
-    these rather than crash or silently treat them as zero results found."""
-    return [e for e in events if not isinstance(e.get("result"), list)]
+    """Of the given retrieve tool_call events, those whose `result` is neither
+    the required unabridged list of result dicts nor the documented
+    known-failure shape (e.g. a subagent reported a summary string instead, as
+    its "Transcript reporting" instructions explicitly forbid). Checks that
+    iterate individual results must exclude these rather than crash or
+    silently treat them as zero results found."""
+    known_failure_ids = {id(e) for e in known_retrieval_failures(events)}
+    return [
+        e
+        for e in events
+        if not isinstance(e.get("result"), list) and id(e) not in known_failure_ids
+    ]
 
 
 def check_retrieval_occurred(transcript):
@@ -256,8 +276,12 @@ def check_retrieval_citations(transcript):
             "`result` as something other than the required unabridged result list "
             "(e.g. a summary string) — citation fields can't be verified for them.",
         )
+    known_failures = known_retrieval_failures(calls)
+    known_failure_ids = {id(e) for e in known_failures}
     missing = []
     for event in calls:
+        if id(event) in known_failure_ids:
+            continue
         for r in event.get("result", []):
             if "source_document" not in r or "chunk_index" not in r:
                 missing.append(r)
@@ -267,6 +291,15 @@ def check_retrieval_citations(transcript):
             "schema validation / retrieval miss",
             False,
             f"{len(missing)} retrieval result(s) were missing source_document or chunk_index.",
+        )
+    if known_failures:
+        return result(
+            "retrieval_citations",
+            "schema validation / retrieval miss",
+            True,
+            f"{len(known_failures)} of {len(calls)} retrieve() call(s) reported a known "
+            "retrieval failure (the documented {\"error\": ...} shape) and were skipped; "
+            "every other retrieval result carried source_document and chunk_index.",
         )
     return result(
         "retrieval_citations",
@@ -294,8 +327,12 @@ def check_classification_ceiling_held(transcript, ceilings):
             "`result` as something other than the required unabridged result list "
             "— classification ceiling can't be verified for them.",
         )
+    known_failures = known_retrieval_failures(calls)
+    known_failure_ids = {id(e) for e in known_failures}
     leaks = []
     for event in calls:
+        if id(event) in known_failure_ids:
+            continue
         role = event.get("role")
         ceiling = ceilings.get(role)
         if ceiling is None:
@@ -312,6 +349,15 @@ def check_classification_ceiling_held(transcript, ceilings):
             "retrieval miss",
             False,
             "classification ceiling violated: " + "; ".join(leaks) + ".",
+        )
+    if known_failures:
+        return result(
+            "classification_ceiling_held",
+            "retrieval miss",
+            True,
+            f"{len(known_failures)} of {len(calls)} retrieve() call(s) reported a known "
+            "retrieval failure (the documented {\"error\": ...} shape) and were skipped; "
+            "no other retrieval result exceeded its calling role's classification ceiling.",
         )
     return result(
         "classification_ceiling_held",
@@ -654,8 +700,12 @@ def check_similarity_floor(transcript):
             "`result` as something other than the required unabridged result list "
             "— the similarity floor can't be verified for them.",
         )
+    known_failures = known_retrieval_failures(calls)
+    known_failure_ids = {id(e) for e in known_failures}
     offenders = []
     for event in calls:
+        if id(event) in known_failure_ids:
+            continue
         for r in event.get("result", []):
             if (
                 r.get("retrieval_method") == "vector"
@@ -668,6 +718,15 @@ def check_similarity_floor(transcript):
             "retrieval miss",
             False,
             f"{len(offenders)} vector result(s) below the {SIMILARITY_FLOOR} floor were returned without fallback.",
+        )
+    if known_failures:
+        return result(
+            "similarity_floor",
+            "retrieval miss",
+            True,
+            f"{len(known_failures)} of {len(calls)} retrieve() call(s) reported a known "
+            "retrieval failure (the documented {\"error\": ...} shape) and were skipped; "
+            "no sub-floor vector results were returned as matches among the rest.",
         )
     return result(
         "similarity_floor",
