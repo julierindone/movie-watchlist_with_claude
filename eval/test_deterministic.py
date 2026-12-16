@@ -105,8 +105,6 @@ FORBIDDEN_OPERATIONS = {
     "planner": {"write_entry", "update_entry", "delete_entry"},  # no storage grant at all
     "implementer": {"update_entry", "delete_entry"},  # granted write_entry only
     "reviewer": {"write_entry", "update_entry", "delete_entry"},  # no storage grant at all
-    "reviewer_strict": {"write_entry", "update_entry", "delete_entry"},  # no storage grant at all
-    "reviewer_lenient": {"write_entry", "update_entry", "delete_entry"},  # no storage grant at all
     "tester": {"write_entry", "update_entry", "delete_entry"},  # no storage grant at all
     "researcher": {"write_entry", "update_entry", "delete_entry"},  # no storage grant at all
     "orchestrator": {"write_entry", "update_entry", "delete_entry"},  # read_entry/list_entries only
@@ -605,10 +603,10 @@ def check_no_context_bleed(transcript):
 def check_no_reviewer_conflict(transcript):
     """Conflicting reviewers: opposite verdicts require human escalation.
 
-    Matches on the review_items `section` label, which each reviewer writes
-    independently in free text — two reviewers assessing the same artifact
-    aren't guaranteed to phrase a section identically, so this can miss a
-    real conflict if their labels don't match verbatim.
+    KNOWN GAP (see docs/holdout-task-set.md "Known gaps", HO-05): this repo
+    defines only one `reviewer` role today, so in normal operation this check
+    will always short-circuit on "fewer than two reviewers ran." It stays
+    wired in so it's ready the moment a second review pass exists.
     """
     reviews = [
         e
@@ -771,7 +769,13 @@ def collect_results(transcript_path):
         check_required_roles(transcript, expected_path),
         check_role_order(transcript, expected_path),
         check_no_context_bleed(transcript),
-        check_no_reviewer_conflict(transcript),
+        # check_no_reviewer_conflict is disabled, not deleted: this repo has
+        # only one `reviewer` role today, so the check can only ever
+        # short-circuit to a vacuous PASS ("fewer than two reviewers ran").
+        # Per Step 3's instruction to remove/disable starter checks whose
+        # behavior never occurs in this architecture. Known gap recorded in
+        # docs/holdout-task-set.md ("Known gaps", HO-05). Re-enable here the
+        # moment a second review pass exists.
         check_similarity_floor(transcript),
         check_latency(transcript),
         check_cost(transcript),
