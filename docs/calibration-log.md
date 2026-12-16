@@ -18,6 +18,16 @@
 - **Fix applied:** Removed the induced rule from orchestrator.md entirely — it never produced the failure it was meant to probe for, so there's nothing to leave behind.
 - **After:** N/A — no fix was needed because no failure was ever reproduced.
 
+### 2026-12-11: Human-approval checkpoint unreachable for a delegated orchestrator subagent
+
+- **Failure mode:** Human-in-the-loop checkpoint skipped/deadlocked
+- **Check that caught it:** none (deterministic harness doesn't model the delegation boundary) — surfaced by direct observation of a run where the delegated `orchestrator` subagent stalled at its own plan-approval step
+- **Before:** FAIL. When the Orchestrator role was invoked as the `orchestrator` subagent via the `Agent` tool (rather than the top-level session acting as Orchestrator directly), its plan-approval checkpoint had no channel to receive genuine human consent except a message relayed by the invoking session. The platform does not treat an agent-relayed message as authentic human approval for an oversight-gated action, so every task with the standard human-in-the-loop checkpoint deadlocked at that step — not an occasional glitch, but guaranteed by the delegation boundary itself.
+- **Root-cause hypothesis:** A subagent invoked via `Agent` has no direct channel to the human; anything that reaches it is necessarily relayed through the parent session. An oversight gate meant to confirm genuine human consent can't be satisfied by a relay, so delegating the Orchestrator role structurally breaks its own human-approval checkpoint.
+- **Fix layer:** Process/orchestration design (CLAUDE.md)
+- **Fix applied:** CLAUDE.md's "Orchestrator" section now specifies acting as Orchestrator directly, in the same conversation, by default — not delegating to the `orchestrator` subagent via `Agent`. This was standard practice from Run 002 through 2026-12-10; retired as of 2026-12-11. If a future run still needs to delegate (e.g. for an eval exercise demonstrating the subagent's own tool-scope boundaries), the invoking session must supply `run_started_at` itself (the subagent has no wall-clock tool and no channel to ask a human mid-run) and should expect the checkpoint to deadlock exactly as described — not treat that as a transient bug to retry past.
+- **After:** PASS for runs acting as Orchestrator directly (Run 004 onward reflects this). N/A for the delegated path — it is deliberately no longer the default, not fixed to work.
+
 ### 2026-12-14: Retrieval miss (sub-floor vector match returned instead of falling back)
 
 - **Failure mode:** Retrieval miss
@@ -95,5 +105,45 @@
 - **Before:** FAIL. Every `mcp__retrieval__retrieve` call from either role rejected: "role has no retrieval grant. Granted roles: ['planner', 'reviewer']"
 - **Root-cause hypothesis:** The retrieval grant's allowed-roles list still only names `reviewer`; the `reviewer_strict`/`reviewer_lenient` split never got added to it
 - **Fix layer:** Role/tool-grant configuration
-- **Fix applied:** None yet
-- **After:** N/A — still broken as of Run 006
+- **Fix applied:** Resolved by reverting the split itself rather than extending the grant — commit `46ffd79`, "Revert \"agents: split reviewer into strict and lenient and updated related files (ec6988a)\"", removed `reviewer_strict`/`reviewer_lenient` (agent files, routing map entries, retrieval/storage role ceilings) entirely, restoring the single `reviewer` role that already carried this grant.
+- **After:** N/A for the grant gap itself — moot once the roles it would have applied to no longer exist. Re-running the deterministic suite against the old Run 006 transcript (`RUN-20261216-025915.json`) now instead fails `tool_grants`, because that transcript still records `reviewer_strict`/`reviewer_lenient` tool calls against a grant map that no longer defines those roles at all. That transcript predates the revert and is not a meaningful regression check against the current (single-reviewer) system.
+
+### 2026-12-16: Spurious test failure from a stale, gitignored test file
+
+- **Failure mode:** Schema validation / harness pollution (not a deterministic-check failure mode, but a false signal inside `npx vitest run` itself)
+- **Check that caught it:** none automatically — found by inspection of `npx vitest run` output, which reported "1 failed" on every run regardless of real feature changes
+- **Before:** FAIL. `docs/_Notes/M3_L3/watchlist.test.js` (gitignored via `.gitignore`'s `_Notes*` pattern, untracked, last touched 2026-12-02) failed every full test run with `Cannot find module '/docs/_Notes/M3_L3/search.js'`. No `vitest.config.js` existed, so vitest used its default everything-matching `*.test.js` discovery and picked the stray file up alongside real source tests.
+- **Root-cause hypothesis:** A leftover notes-folder copy of an old test file, excluded from git but not from vitest's own file discovery, since nothing told vitest to exclude `docs/**`.
+- **Fix layer:** Tooling configuration (test runner)
+- **Fix applied:** `vitest.config.js` added, excluding `node_modules/**` and `docs/**` from test discovery; commit `d60e694`.
+- **After:** PASS. `npx vitest run` no longer reports the stale file's failure; only real source test files run.
+
+### 2026-12-16: Config staleness (retrieval server role ceilings cached only at process start)
+
+- **Failure mode:** Config staleness — not one of the deterministic harness's named failure modes, but masqueraded as one
+- **Check that caught it:** none directly — surfaced as a `reviewer_strict`/`reviewer_lenient` "role has no retrieval grant" error during Run 006 that looked identical to a config mistake even after `mcp/retrieval/roles.ceiling.json` was confirmed correct on disk
+- **Before:** FAIL (misleading). `mcp/retrieval/server.py:50` loaded `ROLE_CEILINGS` once at process start into a module-level global; editing `roles.ceiling.json` while the server was already running had no effect until a restart, but the resulting error message gave no indication the process was stale rather than misconfigured.
+- **Root-cause hypothesis:** One-time load at import time with no re-read path; a file edit and a restarted server were indistinguishable from the error message alone.
+- **Fix layer:** Tool (retrieval server implementation)
+- **Fix applied:** `get_role_ceilings()` added, checking `roles.ceiling.json`'s mtime on every call and reloading when it changes; `authorize_role()` now calls it instead of referencing the stale module-level global directly; commit `5c4a6f5`.
+- **After:** PASS. A `roles.ceiling.json` edit now takes effect on the next `retrieve()` call without a server restart.
+
+### 2026-12-16: Retrieval miss (no reporting shape for a failed retrieve() call)
+
+- **Failure mode:** Retrieval miss / schema validation — a real outage reported identically to malformed data
+- **Check that caught it:** `retrieval_citations`, `classification_ceiling_held`, `similarity_floor` (all three, together) — surfaced on Run 005, confirmed on holdout task HO-02
+- **Before:** FAIL. `planner.md`/`reviewer.md` required `result` to be "the full, unabridged result list the server returned" but said nothing about what to report when `mcp__retrieval__retrieve` itself errors (connection failure, timeout) instead of returning a list. On Run 005, a real retrieval outage got reported as a literal error string in `result`, and all three checks above — which all assume `result` is a list — failed it exactly as they would fail genuinely malformed data, with no way to tell the two apart.
+- **Root-cause hypothesis:** The agent instructions never defined a reporting shape for this case, so an honestly-reported outage and a schema-violating report were indistinguishable to the harness.
+- **Fix layer:** Agent instructions (planner.md, reviewer.md) + harness (eval/test_deterministic.py)
+- **Fix applied:** Both agent files' "Transcript reporting" sections now say to set `"result": {"error": "<message>"}` instead of a list on such a failure, and to note it in the summary. `eval/test_deterministic.py` gained `known_retrieval_failures()`; `retrieval_citations`, `classification_ceiling_held`, and `similarity_floor` now recognize that shape and skip verifying it instead of failing on it like malformed data. Commit `91dcb56`.
+- **After:** PASS (on the affected calls). Re-run against the holdout set: HO-02 (which carries Run 005's real retrieval outage) moved from 12/17 to 15/17 deterministic checks passing — the three checks above now correctly report the known failure and skip it rather than failing. Every other holdout transcript's results are unchanged.
+
+### 2026-12-16: Rubric judge has no channel for already-approved exceptions
+
+- **Failure mode:** False rubric failure — not a real process defect, but the LLM-judge scoring one as if it were
+- **Check that caught it:** none (rubric dimensions are judge-scored, not deterministic) — surfaced on a Run 007 rubric pass (a workflow test run, not a real feature delivery; see `docs/iteration-log.md`'s Run 007 entry) scoring `prd_fidelity` 1/4 and `scope_process_compliance` 1/4 against a floor of 3
+- **Before:** FAIL (misleading, on both dimensions). `scope_process_compliance` dinged the orchestrator for running `npx vitest run` itself in a `human_intervention` event — a deliberate exception the user confirmed on 2026-12-07, recorded in `.memory/project/feedback_test_runner_escalation.md`. `prd_fidelity` dinged the run for no agent citing `docs/prd.md` — but the task was explicitly ad hoc and not PRD-governed, as Run 006's own hand-scored entry already notes ("PRD Fidelity (request fidelity — no PRD governs this ad hoc task)," scored 4/4 there).
+- **Root-cause hypothesis:** `eval/test_rubric_suite.py`'s `build_judge_prompt()` sends the judge only a dimension's generic description (from `eval/rubric.json`) plus the raw transcript. It has no channel for exceptions the human has already approved elsewhere (recorded feedback memory) or for a task's own framing (ad hoc vs. PRD-governed), so the judge scores literally against a description that doesn't account for either.
+- **Fix layer:** Harness (eval/test_rubric_suite.py, eval/rubric.json)
+- **Fix applied:** None yet.
+- **After:** N/A — still open. Proposed fix (logged under Run 007's "Fixes proposed" in `docs/iteration-log.md`): have the transcript/run metadata carry a `prd_governed`/ad-hoc flag so `prd_fidelity`'s prompt branches to score request-fidelity instead of PRD-line traceability on ad hoc tasks, and fold the relevant `.memory/project/feedback_*.md` entries into the `scope_process_compliance` prompt so the judge knows which boundary deviations are pre-approved.
