@@ -47,7 +47,20 @@ def load_role_ceilings() -> dict[str, str]:
     return DEFAULT_ROLE_CEILINGS
 
 
-ROLE_CEILINGS = load_role_ceilings()
+_ROLE_CEILINGS_CACHE: dict[str, str] = load_role_ceilings()
+_ROLE_CEILINGS_MTIME: float | None = (
+    ROLE_CEILINGS_PATH.stat().st_mtime if ROLE_CEILINGS_PATH.exists() else None
+)
+
+
+def get_role_ceilings() -> dict[str, str]:
+    """Return the cached role ceilings, reloading if the file on disk changed."""
+    global _ROLE_CEILINGS_CACHE, _ROLE_CEILINGS_MTIME
+    mtime = ROLE_CEILINGS_PATH.stat().st_mtime if ROLE_CEILINGS_PATH.exists() else None
+    if mtime != _ROLE_CEILINGS_MTIME:
+        _ROLE_CEILINGS_CACHE = load_role_ceilings()
+        _ROLE_CEILINGS_MTIME = mtime
+    return _ROLE_CEILINGS_CACHE
 
 
 def validate_project_id(project_id: str) -> None:
@@ -71,11 +84,12 @@ def validate_ceiling(classification_ceiling: str) -> None:
 
 def authorize_role(calling_role: str) -> int:
     """Look up the caller's max ceiling rank. Unknown roles are denied, not clamped."""
-    role_ceiling = ROLE_CEILINGS.get(calling_role)
+    role_ceilings = get_role_ceilings()
+    role_ceiling = role_ceilings.get(calling_role)
     if role_ceiling is None:
         raise PermissionError(
             f"Authorization error: role '{calling_role}' has no retrieval grant. "
-            f"Granted roles: {sorted(ROLE_CEILINGS) or 'none'}."
+            f"Granted roles: {sorted(role_ceilings) or 'none'}."
         )
     return rank(role_ceiling)
 
