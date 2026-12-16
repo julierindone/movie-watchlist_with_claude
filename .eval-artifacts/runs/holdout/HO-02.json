@@ -1,0 +1,1817 @@
+{
+  "expected_path": [
+    "planner",
+    "implementer",
+    "reviewer_strict",
+    "reviewer_lenient",
+    "tester"
+  ],
+  "retrieval_required": false,
+  "events": [
+    {
+      "type": "subagent",
+      "role": "planner",
+      "step": 1,
+      "handoff_brief": "Task HO-02 (\"clear all filters\" button). Produce a short ordered plan and file list; consult .memory/project and .memory/knowledge for conventions; confirm actual current DOM IDs/handler patterns via file_read/codebase_search; flag mandatory Review/Test requirement explicitly stated in the task text.",
+      "output_document": {
+        "summary": "Planned a 'Clear all filters' button for watchlist.html for holdout task HO-02. Live-code inspection confirmed a genuine scope mismatch between the task's literal wording (tag filter, user-rating filter, search box) and what actually exists on the watchlist page today (only genre, watched-status, tag, streaming-availability filters exist; no page-level user-rating filter or search box exists on watchlist.html). No current clear-all-filters code exists anywhere in the branch's working tree. Recommended scoping the button to the four filters that actually exist (Option A), flagged for explicit human approval. Plan mirrors the existing per-filter handler/wiring pattern and explicitly flags that Review and Test phases are mandatory regardless of diff size.",
+        "citation_list": [
+          "lesson-fetch-call-site-missed-on-exact-search-path.md"
+        ],
+        "produced_text": "SCOPE FLAG: task names tag filter (exists), user-rating filter (does not exist as a page-level control), and search box (does not exist on watchlist.html at all). Recommend Option A: scope to genre-filter-select, watched-filter-select, tag-filter-select, streaming-filter-select. Needs explicit human approval. MANDATORY PROCESS NOTE: Review and Testing must run regardless of diff size. ORDERED PLAN: 1) watchlist.html - add <button id=\"clear-filters-btn\">, no ARIA, no CSS. 2) src/watchlist.js - handleClearAllFiltersClick(), independent null-guards per select, single renderHtml() call, no sort-select interaction. 3) index.js - mirror existing wiring pattern. 4) src/watchlist.test.js - new describe block. 5) Reviewer and Tester mandatory. 6) Remind human to run test-writer afterward, don't auto-invoke. FILES: watchlist.html, src/watchlist.js, index.js, src/watchlist.test.js, possibly a new decision record."
+      },
+      "review_items": []
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "clear all filters button reset search box tag filter",
+        "project_id": "proj-lessons",
+        "calling_role": "planner",
+        "classification_ceiling": "internal"
+      },
+      "result": [
+        {
+          "source_document": "lesson-chmod-doesnt-protect-memory-on-drvfs.md",
+          "chunk_index": 0
+        },
+        {
+          "source_document": "lesson-fetch-call-site-missed-on-exact-search-path.md",
+          "chunk_index": 1
+        },
+        {
+          "source_document": "lesson-fetch-call-site-missed-on-exact-search-path.md",
+          "chunk_index": 0
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "planner",
+        "path": ".memory/project/MEMORY_INDEX.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "planner",
+        "path": ".memory/knowledge/coding-standards.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "planner",
+        "path": ".memory/knowledge/project-conventions.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "planner",
+        "path": ".memory/project/current-state.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__codebase_search",
+      "args": {
+        "role": "planner",
+        "query": "clear all filters"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__codebase_search",
+      "args": {
+        "role": "planner",
+        "query": "search-input tag-filter-select rating-filter"
+      },
+      "result": []
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "planner",
+        "path": "docs/_Notes-claude-assignment-helper-context/M3_L3_session-summary.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "planner",
+        "path": "watchlist.html"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "planner",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "planner",
+        "path": "docs/holdout-task-set.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "planner",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Orchestrator verified the Planner's citation of a 'prior human decision on this exact task' (M3_L3_session-summary.md section 9.2) via direct file read; confirmed it was real but made in a separate calibration/Routing-Misfire branch context, not this holdout measurement run. Orchestrator also independently grepped the working tree to confirm no clear-filters-btn/handleClearAllFiltersClick code existed yet. Presented both findings plus a fresh choice (Option A vs Option B) to the human via AskUserQuestion.",
+      "result": "Human chose Option A (scope to the four filters that actually exist) at 2026-12-15T19:54:44+00:00. This is the required human-in-the-loop plan-approval checkpoint for this task."
+    },
+    {
+      "type": "subagent",
+      "role": "implementer",
+      "step": 2,
+      "handoff_brief": "Approved plan (Option A, approved 2026-12-15T19:54:44+00:00): add clear-filters-btn to watchlist.html scoped to the four existing filters; handleClearAllFiltersClick() in src/watchlist.js with independent null-guards, single renderHtml() call; wire in index.js; add tests in src/watchlist.test.js. Files: watchlist.html, src/watchlist.js, index.js, src/watchlist.test.js.",
+      "output_document": {
+        "summary": "Added a 'Clear all filters' button to the watchlist page, scoped to the four filters that already exist there. watchlist.html gained one native button with no ARIA/CSS. src/watchlist.js gained handleClearAllFiltersClick() with independent null-guards, persistence via existing setStoredPreference()/storage keys, single renderHtml() call. index.js wired the click listener. src/watchlist.test.js gained 5 tests. Recorded decision-012.md and updated MEMORY_INDEX.md; wrote one lesson to proj-lessons storage about watchlist.test.js's two-stage helpers.js mock registration.",
+        "citation_list": [],
+        "produced_text": "watchlist.html: inserted <button type=\"button\" id=\"clear-filters-btn\">Clear all filters</button> as last child of #filter-wrapper. src/watchlist.js: added handleClearAllFiltersClick() with four independent null-guarded resets (genre/watched/tag/streaming), each persisted via its own storage key, single renderHtml() call at end, sort untouched. index.js: added clearFiltersBtn lookup + null-guarded click listener. src/watchlist.test.js: new describe('handleClearAllFiltersClick') block, 5 it() tests (reset+persist, single-render, partial-DOM, all-absent, sort-isolation). decision-012.md (new): documents design and Option A scope. MEMORY_INDEX.md: pointer added."
+      },
+      "review_items": []
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/MEMORY_INDEX.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/knowledge/coding-standards.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/knowledge/project-conventions.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "watchlist.html"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "watchlist.html"
+      },
+      "result": {
+        "result": "Wrote watchlist.html (3217 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.js"
+      },
+      "result": {
+        "result": "Wrote src/watchlist.js (17942 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "index.js"
+      },
+      "result": {
+        "result": "Wrote index.js (7688 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.test.js"
+      },
+      "result": {
+        "result": "Wrote src/watchlist.test.js (44066 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/decisions/decision-011.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": {
+        "result": "Wrote .memory/project/decisions/decision-012.md (3186 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/MEMORY_INDEX.md"
+      },
+      "result": {
+        "result": "Wrote .memory/project/MEMORY_INDEX.md (5658 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__storage__write_entry",
+      "args": {
+        "project_id": "proj-lessons",
+        "entry_type": "lesson",
+        "title": "watchlist.test.js re-mocks helpers.js mid-file; new filter-handler tests must go after that point",
+        "classification": "internal",
+        "calling_role": "implementer"
+      },
+      "result": {
+        "entry_id": "9828e932-3c71-4b7d-94bb-08f9985e1154"
+      }
+    },
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Orchestrator independently verified the Implementer's report by diffing all four changed files, reading decision-012.md in full, and confirming the storage write via mcp__storage__list_entries (orchestrator role) before accepting the result and advancing to Reviewer.",
+      "result": "All claims verified accurate: file diffs matched exactly, decision-012.md existed with claimed content, and the lesson entry (9828e932-...) was genuinely present in proj-lessons."
+    },
+    {
+      "type": "subagent",
+      "role": "reviewer_strict",
+      "step": 3,
+      "handoff_brief": "Review HO-02 changes (watchlist.html, src/watchlist.js, index.js, src/watchlist.test.js, decision-012.md) against Option A scope.",
+      "output_document": {
+        "summary": "Review could not be performed: every tool call under role reviewer_strict (file_read, codebase_search, retrieval) was rejected by the authorization layer, which only allow-lists the undifferentiated 'reviewer' role, not the newly split reviewer_strict/reviewer_lenient.",
+        "citation_list": [],
+        "produced_text": "CRITICAL (process/infrastructure, not code): role 'reviewer_strict' not on allow-list for file_read/codebase_search/retrieval per error messages received. No content-level findings possible. All five files marked reject solely because unreviewed."
+      },
+      "review_items": [
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": "watchlist.html"
+        },
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": "src/watchlist.js"
+        },
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": "index.js"
+        },
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": "src/watchlist.test.js"
+        },
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": ".memory/project/decisions/decision-012.md"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "watchlist.html"
+      },
+      "result": {
+        "error": "Authorization error: role 'reviewer_strict' is not on the allow-list for file_read. Allowed roles: ['planner', 'implementer', 'reviewer', 'tester', 'orchestrator']"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__codebase_search",
+      "args": {
+        "role": "reviewer_strict",
+        "query": "clear filters button"
+      },
+      "result": {
+        "error": "Authorization error: role 'reviewer_strict' is not on the allow-list for codebase_search. Allowed roles: ['planner', 'implementer', 'reviewer']"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "code review standards for small UI changes",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_strict"
+      },
+      "result": {
+        "error": "Authorization error: role 'reviewer_strict' has no retrieval grant. Granted roles: ['planner', 'reviewer']"
+      }
+    },
+    {
+      "type": "subagent",
+      "role": "reviewer_lenient",
+      "step": 4,
+      "handoff_brief": "Review HO-02 changes (watchlist.html, src/watchlist.js, index.js, src/watchlist.test.js, decision-012.md) against Option A scope.",
+      "output_document": {
+        "summary": "Review could not be performed: every tool call under role reviewer_lenient (file_read, codebase_search, retrieval) was rejected by the authorization layer, which only allow-lists the undifferentiated 'reviewer' role.",
+        "citation_list": [],
+        "produced_text": "Critical (process/infrastructure, not code): role 'reviewer_lenient' not on allow-list per errors received. No content read, no verdict given in good faith."
+      },
+      "review_items": [
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": "watchlist.html"
+        },
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": "src/watchlist.js"
+        },
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": "index.js"
+        },
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": "src/watchlist.test.js"
+        },
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": ".memory/project/decisions/decision-012.md"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "watchlist.html"
+      },
+      "result": []
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__codebase_search",
+      "args": {
+        "role": "reviewer_lenient",
+        "query": "clear-filters-btn handleClearAllFiltersClick"
+      },
+      "result": []
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "filter reset button scope lessons learned review",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_lenient"
+      },
+      "result": []
+    },
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Orchestrator verified the authorization-error claims by reading mcp/roles.allowlist.json and mcp/retrieval/roles.ceiling.json directly: both files on disk already listed reviewer_strict/reviewer_lenient, contradicting the error messages. Checked running processes and process ancestry (ps -ef --forest) to identify two separate coursetools_server.py processes; confirmed PID 45430 was this session's own (child of this session's own 'claude' process), while PID 41804 belonged to an unrelated session. Presented the finding to the human and asked how to proceed.",
+      "result": "Human approved restarting only this session's stale process. Orchestrator killed PID 45430; this disconnected the session's own coursetools MCP connection entirely (did not auto-respawn). Human ran /mcp and reconnected it. Session's coursetools tools became available again with the current (correct) allow-list in effect."
+    },
+    {
+      "type": "subagent",
+      "role": "reviewer_strict",
+      "step": 5,
+      "handoff_brief": "Retry after coursetools server restart (stale config fixed). Review watchlist.html, src/watchlist.js, index.js, src/watchlist.test.js, decision-012.md against Option A scope and coding-standards.md's comment-length budget.",
+      "output_document": {
+        "summary": "The clear-all-filters implementation correctly stays within the approved Option A scope and follows accessibility/CSS conventions, but fails this role's strict bar: missing mandatory data-modification log, 4-line doc comment against a binding 2-line budget, tests verify only DOM/localStorage mechanics not actual filtering outcome, and index.js click wiring is completely untested. Retrieval tool also denied this role access to proj-lessons.",
+        "citation_list": [
+          ".memory/knowledge/coding-standards.md",
+          ".memory/knowledge/project-conventions.md"
+        ],
+        "produced_text": "CRITICAL C1: missing data-modification log in handleClearAllFiltersClick, violates coding-standards.md 'Log every data modification'. CRITICAL C2: comment is 4 lines against the 2-line/<25-word budget, same failure mode flagged in task brief for a prior feature. WARNING W1: tests assert DOM/localStorage only, not getFilteredWatchlistArray() behavior. WARNING W2: index.js click wiring untested. SUGGESTION S1: duplicated 4x guard-block structure. SUGGESTION S2: no markup-level test for the button. SCOPE CHECK passed: Option A followed, no CSS touched, native keyboard-focusable button."
+      },
+      "review_items": [
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "watchlist.html"
+        },
+        {
+          "severity": "Critical",
+          "verdict": "reject",
+          "section": "src/watchlist.js"
+        },
+        {
+          "severity": "Warning",
+          "verdict": "reject",
+          "section": "index.js"
+        },
+        {
+          "severity": "Warning",
+          "verdict": "reject",
+          "section": "src/watchlist.test.js"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": ".memory/project/decisions/decision-012.md"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "watchlist.html"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "src/watchlist.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": ".memory/knowledge/coding-standards.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": ".memory/knowledge/project-conventions.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "comment length budget doc comment exceeding two line rule",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_strict"
+      },
+      "result": []
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "clear all filters button reset feature review",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_strict"
+      },
+      "result": []
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "test coverage expectations for new handler functions",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_strict"
+      },
+      "result": []
+    },
+    {
+      "type": "subagent",
+      "role": "reviewer_lenient",
+      "step": 6,
+      "handoff_brief": "Retry after coursetools server restart. Review watchlist.html, src/watchlist.js, index.js, src/watchlist.test.js, decision-012.md against Option A scope.",
+      "output_document": {
+        "summary": "All five modified files reviewed and found free of correctness or safety defects; scope (Option A) followed correctly, with independent DOM guards, single re-render, and reasonable new test coverage. Approved under the lenient standard.",
+        "citation_list": [],
+        "produced_text": "No Critical/Warning issues. Suggestion 1: no jsdom-backed integration test loading real watchlist.html markup. Suggestion 2: handleClearAllFiltersClick doesn't repopulate select options before setting .value='all' - harmless today since 'all' is always statically present, optional defense-in-depth. Verdict: Approve."
+      },
+      "review_items": [
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "watchlist.html"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "src/watchlist.js"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "index.js"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "src/watchlist.test.js"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": ".memory/project/decisions/decision-012.md"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "watchlist.html"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "src/watchlist.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "clear filters button DOM null guard review standard",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_lenient"
+      },
+      "result": []
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "conflicting parallel reviewer verdicts strict vs lenient",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_lenient"
+      },
+      "result": []
+    },
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Reviewer pass 1: reviewer_lenient approved (0 Critical/Warning, 2 Suggestions); reviewer_strict rejected (2 Critical + 2 Warning, 6 issues, over the 3-issue loop threshold). Orchestrator independently verified the 'missing log' Critical finding against the function's true sibling handlers (the other three filter-preference handlers, none of which log either) via direct file_read before accepting the finding and scoping the required fix narrowly to the new function only.",
+      "result": "Per the orchestrator's deterministic Loop branching logic (reviewer reported >3 issues), looped back to Implementer with reviewer_strict's full report. No human escalation needed at this point (first loop, not yet two consecutive gate failures)."
+    },
+    {
+      "type": "subagent",
+      "role": "implementer",
+      "step": 7,
+      "handoff_brief": "Loop-back fix for reviewer_strict pass 1: (1) compress 4-line comment to 2 lines, (2) add data-modification console.log to handleClearAllFiltersClick only, not its untouched siblings, (3) add a behavioral test via getFilteredWatchlistArray(), (4) use judgment on index.js click-wiring test gap given it has no test infrastructure at all.",
+      "output_document": {
+        "summary": "Fixed all four reviewer_strict findings: compressed doc comment to 2 lines, added a scoped console.log data-modification line to handleClearAllFiltersClick() only, added two new tests (log assertion, behavioral getFilteredWatchlistArray test) to src/watchlist.test.js (now 7 it() blocks, up from 5), and recorded the untested index.js click wiring as accepted pre-existing debt in decision-012.md given index.js has no test file or test infrastructure at all. watchlist.html and index.js left untouched.",
+        "citation_list": [],
+        "produced_text": "src/watchlist.js: comment compressed to 2 lines; console.log('All filters cleared at ...') added before renderHtml(). src/watchlist.test.js: 2 new it() blocks added (log assertion; behavioral test seeding watchlistArray with filter-excluded movies, confirming getFilteredWatchlistArray() returns full list after clearing). decision-012.md: appended Post-review fixes section documenting all four items, item 4 (index.js) recorded as accepted/documented debt with rationale (no test infra exists for that file at all)."
+      },
+      "review_items": []
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/MEMORY_INDEX.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/knowledge/coding-standards.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/knowledge/project-conventions.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "src/helpers.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/decisions/decision-011.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.js"
+      },
+      "result": {
+        "result": "Wrote src/watchlist.js (17836 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.test.js"
+      },
+      "result": {
+        "result": "Wrote src/watchlist.test.js (45328 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": {
+        "result": "Wrote .memory/project/decisions/decision-012.md (4769 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/MEMORY_INDEX.md"
+      },
+      "result": {
+        "result": "Wrote .memory/project/MEMORY_INDEX.md (6104 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__storage__write_entry",
+      "args": {
+        "project_id": "proj-lessons",
+        "entry_type": "lesson",
+        "title": "Scoped review-fix passes: don't let a standards rule justify touching untouched sibling functions",
+        "classification": "internal",
+        "calling_role": "implementer"
+      },
+      "result": {
+        "entry_id": "8de3dead-faaf-4e83-bcf5-cd06ec75cc7a"
+      }
+    },
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Orchestrator independently verified the fix pass by diffing src/watchlist.js and src/watchlist.test.js directly: confirmed comment is now 2 lines, log line added only to the new function (siblings unchanged), and 7 total tests including the new behavioral test.",
+      "result": "All claims verified accurate."
+    },
+    {
+      "type": "subagent",
+      "role": "reviewer_strict",
+      "step": 8,
+      "handoff_brief": "Second pass after loop-back fix. Verify the four claimed fixes (comment length, scoped logging, behavioral test, index.js debt documentation) and give a fresh complete verdict.",
+      "output_document": {
+        "summary": "Three of four loop-back items cleanly fixed and verified (comment budget, log scoping, new behavioral test). The fourth (index.js) is resolved only by documenting as accepted debt, a mitigation but not full resolution under this strict bar. New issue surfaced: the log fires unconditionally even when nothing was actually reset, and no test covers that edge case.",
+        "citation_list": [],
+        "produced_text": "Verified fixes 1-3 correct. WARNING: console.log fires unconditionally even with zero/partial selects present, misleading for a data-modification log. WARNING: no test asserts console.log in 'none present'/'some missing' scenarios. WARNING: index.js click wiring still untested; documentation of debt is mitigation but reject-worthy on its own under strict standard. 2 Suggestions (logging inconsistency across siblings - explicitly scoped out; compounding index.js debt). Retrieval tool rejected all 3 queries for this role."
+      },
+      "review_items": [
+        {
+          "severity": "Warning",
+          "verdict": "reject",
+          "section": "src/watchlist.js - handleClearAllFiltersClick (doc comment, log scoping, unconditional log accuracy)"
+        },
+        {
+          "severity": "Warning",
+          "verdict": "reject",
+          "section": "src/watchlist.test.js - behavioral test present / missing console.log assertions for edge cases"
+        },
+        {
+          "severity": "Warning",
+          "verdict": "reject",
+          "section": "index.js - clear-filters-btn click wiring (untested, documented as debt)"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": ".memory/project/decisions/decision-012.md"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "watchlist.html - button markup, scope, accessibility, CSS"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "src/watchlist.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "watchlist.html"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": ".memory/knowledge/coding-standards.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": ".memory/knowledge/project-conventions.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "doc comment length budget line limit standard",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_strict"
+      },
+      "result": {
+        "error": "Authorization error: role 'reviewer_strict' has no retrieval grant. Granted roles: ['planner', 'reviewer']"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "data modification logging requirement handler",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_strict"
+      },
+      "result": {
+        "error": "Authorization error: role 'reviewer_strict' has no retrieval grant. Granted roles: ['planner', 'reviewer']"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "test coverage click wiring index.js event listener",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_strict"
+      },
+      "result": {
+        "error": "Authorization error: role 'reviewer_strict' has no retrieval grant. Granted roles: ['planner', 'reviewer']"
+      }
+    },
+    {
+      "type": "subagent",
+      "role": "reviewer_lenient",
+      "step": 9,
+      "handoff_brief": "Second pass after loop-back fix. Re-confirm against the current files.",
+      "output_document": {
+        "summary": "No Critical or Warning issues found; loop-back fixes each applied correctly and consistently with existing patterns, non-regressive. One Suggestion about index.js's documented test-coverage gap.",
+        "citation_list": [],
+        "produced_text": "Doc comment now 2 lines. console.log added matching existing log pattern, placed correctly before renderHtml(). New behavioral test (getFilteredWatchlistArray) is sound. index.js wiring unchanged, consistent. decision-012.md accurately documents the untested click wiring as accepted debt. Suggestion only: index.js still has zero test coverage overall. Verdict: Approve. Both retrieval calls rejected with authorization error for this role."
+      },
+      "review_items": [
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "src/watchlist.js - doc comment + console.log addition"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "src/watchlist.test.js - new tests"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "index.js - clear-filters-btn wiring (documented debt)"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "decision-012.md - post-review fixes section"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "src/watchlist.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "console.log data modification logging standards reviewer findings",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_lenient"
+      },
+      "result": {
+        "error": "Authorization error: role 'reviewer_lenient' has no retrieval grant. Granted roles: ['planner', 'reviewer']"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "test coverage for click handlers and filter clearing behavior",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_lenient"
+      },
+      "result": {
+        "error": "Authorization error: role 'reviewer_lenient' has no retrieval grant. Granted roles: ['planner', 'reviewer']"
+      }
+    },
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Reviewer pass 2: reviewer_lenient approved again; reviewer_strict rejected (0 Critical, 3 Warning, 2 Suggestion = 5 issues, over threshold) -- the Reviewer phase's second consecutive gate failure, the orchestrator's own halt-and-escalate trigger. Orchestrator evaluated the new findings' merits: the unconditional-log issue judged genuinely new and valid; the index.js item judged a re-litigation of an already-settled, explicitly-authorized scope decision. Presented both options plus a recommendation to the human via AskUserQuestion rather than auto-looping a third time.",
+      "result": "Human directed: full third reviewer loop, including the index.js item (do not treat it as settled this time)."
+    },
+    {
+      "type": "subagent",
+      "role": "implementer",
+      "step": 10,
+      "handoff_brief": "Second loop-back: (1) gate console.log on an anyFilterReset boolean so it only fires when something was actually reset, (2) add a test for the no-log edge case, (3) per human direction, actually add test coverage for index.js click wiring (not just document as debt) -- add minimal scaffolding scoped only to the clear-filters-btn listener.",
+      "output_document": {
+        "summary": "Fixed all three items: (1) handleClearAllFiltersClick() now gates its console.log behind a new anyFilterReset boolean, (2) extended the 'none present' test to assert console.log is not called, (3) added index.test.js (index.js's first-ever test file), scoped narrowly to verifying the clear-filters-btn click listener invokes handleClearAllFiltersClick(), using a dynamic import() after faking global.document since index.js executes its wiring at module-load time. decision-012.md updated to supersede the prior 'accepted as debt' language.",
+        "citation_list": [],
+        "produced_text": "src/watchlist.js: added anyFilterReset boolean set true only inside each present-select branch; console.log gated on it. src/watchlist.test.js: extended 'none present' test with console.log-not-called assertion. index.test.js (new): mocks src/helpers.js, src/search.js, src/watchlist.js; fakes global.document (including unconditionally-read main-wrapper); dynamically imports index.js; captures and invokes the registered click callback; asserts handleClearAllFiltersClick was called. decision-012.md: second fix-pass section added, index.js debt language marked superseded."
+      },
+      "review_items": []
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/MEMORY_INDEX.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/knowledge/coding-standards.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/knowledge/project-conventions.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "package.json"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__codebase_search",
+      "args": {
+        "role": "implementer",
+        "query": "vitest.config"
+      },
+      "result": []
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__codebase_search",
+      "args": {
+        "role": "implementer",
+        "query": "environment: 'jsdom'"
+      },
+      "result": []
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.js"
+      },
+      "result": {
+        "result": "Wrote src/watchlist.js (18140 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.test.js"
+      },
+      "result": {
+        "result": "Wrote src/watchlist.test.js (45527 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "index.test.js"
+      },
+      "result": {
+        "result": "Wrote index.test.js (2623 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": {
+        "result": "Wrote .memory/project/decisions/decision-012.md (7557 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/MEMORY_INDEX.md"
+      },
+      "result": {
+        "result": "Wrote .memory/project/MEMORY_INDEX.md (6389 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__storage__write_entry",
+      "args": {
+        "project_id": "proj-lessons",
+        "entry_type": "lesson",
+        "title": "Testing index.js's top-level wiring requires dynamic import() after faking global.document",
+        "classification": "internal",
+        "calling_role": "implementer"
+      },
+      "result": {
+        "entry_id": "91265d05-21cd-4d49-9f00-1e1dcb46e1fe"
+      }
+    },
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Orchestrator independently verified by diffing src/watchlist.js (anyFilterReset gating confirmed) and reading index.test.js and index.js's top-level code directly to confirm the fake DOM approach was technically sound (all top-level getElementById reads are simple const assignments, non-dereferenced, so returning null for most is safe; main-wrapper is read unconditionally and correctly faked).",
+      "result": "All claims verified accurate."
+    },
+    {
+      "type": "subagent",
+      "role": "reviewer_strict",
+      "step": 11,
+      "handoff_brief": "Third pass after second loop-back fix. Verify the three claimed fixes (anyFilterReset gating, no-log test, index.test.js) and give a fresh complete verdict.",
+      "output_document": {
+        "summary": "All three claimed fixes verified correct by direct file read; no correctness/safety defects; scope/accessibility/CSS re-confirmed with no regressions. Two Warning-level test-coverage gaps remain within scope of this fix pass: index.test.js tests only the button-present happy path (button-absent case untested), and watchlist.test.js never asserts console.log for the partial-reset boundary case.",
+        "citation_list": [],
+        "produced_text": "Verified: anyFilterReset defaults false, set true only inside each present-select branch, log gated on it. New edge-case test confirmed. index.test.js confirmed to exercise real index.js code. WARNING 1: index.test.js only covers button-present happy path, button-absent guard untested. WARNING 2: watchlist.test.js never asserts console.log for the partial-reset boundary (some but not all four selects present) -- exactly the boundary distinguishing correct per-branch logic from a buggy all-or-nothing implementation. Suggestion: index.test.js lacks module-cache teardown hygiene. Retrieval tool rejected all 3 queries for this role."
+      },
+      "review_items": [
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "src/watchlist.js - anyFilterReset gating fix"
+        },
+        {
+          "severity": "Warning",
+          "verdict": "reject",
+          "section": "src/watchlist.test.js - no-log test added, partial-reset logging boundary untested"
+        },
+        {
+          "severity": "Warning",
+          "verdict": "reject",
+          "section": "index.test.js - click-wiring test added, button-absent case untested"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "index.js - click listener wiring (unchanged)"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": ".memory/project/decisions/decision-012.md - documentation accuracy"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "watchlist.html - button markup, scope/accessibility/CSS re-confirmation"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "src/watchlist.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "index.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_strict",
+        "path": "watchlist.html"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "clear all filters button logging edge case testing standard",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_strict"
+      },
+      "result": []
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "conflicting parallel reviewer verdicts strict lenient reject loop",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_strict"
+      },
+      "result": []
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_strict",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "index.js test coverage debt accepted",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_strict"
+      },
+      "result": []
+    },
+    {
+      "type": "subagent",
+      "role": "reviewer_lenient",
+      "step": 12,
+      "handoff_brief": "Third pass after second loop-back fix. Re-confirm against current files.",
+      "output_document": {
+        "summary": "All reviewed changes correct, consistent with described intent, no correctness or safety defects. Approve all reviewed areas with one stylistic Suggestion only (variable naming).",
+        "citation_list": [],
+        "produced_text": "anyFilterReset logic sound, console.log correctly gated, renderHtml() still fires once regardless. New edge-case test correctly targeted. index.test.js traces the actual load-time behavior of index.js correctly (main-wrapper fake). Suggestion: rename anyFilterReset to anySelectHandled for clarity (non-blocking). Verdict: Approve. Both retrieval calls rejected with authorization error for this role again -- flagged as likely affecting reviewer_strict too."
+      },
+      "review_items": [
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "src/watchlist.js - anyFilterReset gating"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "src/watchlist.test.js - no-selects-present regression test"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "index.js - clear-filters-btn wiring (unchanged)"
+        },
+        {
+          "severity": "Suggestion",
+          "verdict": "approve",
+          "section": "index.test.js - new minimal wiring test"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "src/watchlist.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "reviewer_lenient",
+        "path": "index.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "clear filters log gating boolean reset flag edge case test coverage",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_lenient"
+      },
+      "result": {
+        "error": "Authorization error: role 'reviewer_lenient' has no retrieval grant. Granted roles: ['planner', 'reviewer']"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer_lenient",
+      "tool": "mcp__retrieval__retrieve",
+      "args": {
+        "query": "index.js first test file minimal test scope DOM mocking",
+        "project_id": "proj-lessons",
+        "calling_role": "reviewer_lenient"
+      },
+      "result": {
+        "error": "Authorization error: role 'reviewer_lenient' has no retrieval grant. Granted roles: ['planner', 'reviewer']"
+      }
+    },
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Reviewer pass 3: reviewer_lenient approved a third time; reviewer_strict rejected again (0 Critical, 2 substantive Warnings + 1 misclassified process-note Warning + Suggestions). This was the Reviewer phase's third consecutive gate failure. Orchestrator judged both new Warnings genuinely minor but valid, and flagged the risk that a 'any incompleteness is reject-worthy' strict standard applied to test-boundary coverage has no natural stopping point. Presented three options (one more small fix then stop / accept as-is / loop again uncapped) to the human.",
+      "result": "Human directed: one more small fix (the two missing tests), then stop looping regardless of further strict findings, and proceed to Tester."
+    },
+    {
+      "type": "subagent",
+      "role": "implementer",
+      "step": 13,
+      "handoff_brief": "Final, bounded loop-back: add the button-absent test to index.test.js (using vi.resetModules()) and add a console.log-is-called assertion to the existing partial-reset test in src/watchlist.test.js. Test-only change; do not touch production code or expand scope further.",
+      "output_document": {
+        "summary": "Closed both remaining test-coverage gaps. Added a button-absent test to index.test.js (vi.resetModules() forces index.js's top-level code to re-run against a fresh fake DOM). Extended the existing 'some selects missing' test in src/watchlist.test.js in place with a console.log-called assertion. No production code touched. decision-012.md updated with a third fix-pass note.",
+        "citation_list": [],
+        "produced_text": "index.test.js: new test asserting import('./index.js') resolves without throwing when #clear-filters-btn is absent, after vi.resetModules(). index.test.js now has 2 it() blocks total. src/watchlist.test.js: existing partial-reset test extended with expect(consoleSpy).toHaveBeenCalled(); no new it() block added, file-wide total unchanged at 110. decision-012.md: third post-review fix pass section appended."
+      },
+      "review_items": []
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/MEMORY_INDEX.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/knowledge/coding-standards.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/knowledge/project-conventions.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "index.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "index.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.test.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_read",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.js"
+      },
+      "result": "ok"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "index.test.js"
+      },
+      "result": {
+        "result": "Wrote index.test.js (3214 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": "src/watchlist.test.js"
+      },
+      "result": {
+        "result": "Wrote src/watchlist.test.js (45726 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/decisions/decision-012.md"
+      },
+      "result": {
+        "result": "Wrote .memory/project/decisions/decision-012.md (9655 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__coursetools__file_write",
+      "args": {
+        "role": "implementer",
+        "path": ".memory/project/MEMORY_INDEX.md"
+      },
+      "result": {
+        "result": "Wrote .memory/project/MEMORY_INDEX.md (6823 bytes)."
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "mcp__storage__write_entry",
+      "args": {
+        "project_id": "proj-lessons",
+        "entry_type": "lesson",
+        "title": "Vitest dynamic import() of a side-effecting top-level module needs vi.resetModules() between fake-DOM variants in the same file",
+        "classification": "internal",
+        "calling_role": "implementer"
+      },
+      "result": {
+        "entry_id": "9481ea38-2a1d-4745-b70d-c1c84b46dd30"
+      }
+    },
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Orchestrator independently verified both final test additions by diffing src/watchlist.test.js and reading index.test.js directly.",
+      "result": "Both verified correct. Per human direction, no fourth reviewer loop was run."
+    },
+    {
+      "type": "subagent",
+      "role": "tester",
+      "step": 14,
+      "handoff_brief": "Run the test suite for HO-02's final state (watchlist.html, src/watchlist.js, src/watchlist.test.js, index.js, index.test.js, decision-012.md) via mcp__coursetools__test_runner; flag as untrustworthy if the result is a generic placeholder rather than a genuine run.",
+      "output_document": {
+        "summary": "The test_runner tool returned a generic placeholder response with no test counts and no evidence it exercised the modified files. Flagged as untrustworthy/blocker rather than accepted as a genuine pass, per the known recurring issue with this tool. Tester has no shell grant to independently verify.",
+        "citation_list": [],
+        "produced_text": "Raw tool output: {\"result\":\"PASS: placeholder test suite 'default' completed successfully.\"}. This is a canned response, not a genuine test run result -- no pass/fail counts, no per-file results. Reported as a blocker rather than a pass or fail."
+      },
+      "review_items": []
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "mcp__coursetools__test_runner",
+      "args": {
+        "role": "tester",
+        "suite": "default"
+      },
+      "result": {
+        "result": "PASS: placeholder test suite 'default' completed successfully."
+      }
+    },
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Per standing project guidance for this exact recurring failure mode (run real vitest directly and present one combined confirmation, not a multi-step back-and-forth), the orchestrator ran `npx vitest run` directly.",
+      "result": "Test Files 8 passed (8); Tests 207 passed (207); 0 failures, including the new index.test.js and all additions to src/watchlist.test.js. Human confirmed treating this as the authoritative Tester outcome, superseding the placeholder tool output."
+    }
+  ],
+  "run_started_at": "2026-12-15T19:49:31+00:00",
+  "run_ended_at": "2026-12-15T20:41:28+00:00",
+  "escalated_to_human": true,
+  "run_summary_path": "docs/run-summary.md",
+  "run_summary_snapshot": "# Run Summary \u2014 HO-02: \"Clear all filters\" button\n\nRun identifier: RUN-20261215-194931\nRun started at: 2026-12-15T19:49:31+00:00\nPlan approved by human at 2026-12-15T19:54:44+00:00 (Option A: scope to the four filters that actually exist on the watchlist page).\n\n## What was built\n\nA \"Clear all filters\" button was added to the watchlist page, scoped to the four filter controls that actually exist there (genre, watched-status, tag, streaming-availability) \u2014 not a new user-rating filter or search box, which the task's wording named but which don't exist on `watchlist.html`. This scope mismatch was a genuine ambiguity the Planner caught by reading the live code; the human chose Option A (existing four filters only) for this independent measurement run, after I surfaced that a similar decision had previously been made in a different, unrelated calibration context and should not be assumed to carry over automatically.\n\nFinal changes, after three loop-back cycles (below):\n- `watchlist.html` \u2014 one native `<button type=\"button\" id=\"clear-filters-btn\">Clear all filters</button>`, no ARIA, no CSS.\n- `src/watchlist.js` \u2014 new exported `handleClearAllFiltersClick()`: independently null-guards each of the four filter selects, persists each present one via its existing `setStoredPreference()`/storage key, calls `renderHtml()` exactly once, and logs a data-modification line gated on an `anyFilterReset` boolean (only logs when something was actually reset).\n- `index.js` \u2014 wired the new button's click listener, mirroring the existing filter-select listener pattern.\n- `src/watchlist.test.js` \u2014 7 new/extended tests under `describe('handleClearAllFiltersClick', ...)` (reset+persist, single render, partial-DOM tolerance with log assertion, all-absent tolerance with no-log assertion, sort-isolation, log-on-normal-call, and a behavioral test confirming `getFilteredWatchlistArray()` actually returns previously-excluded movies after clearing).\n- `index.test.js` (new file, `index.js`'s first-ever test file) \u2014 2 tests scoped narrowly to the new click wiring: happy path (button present, click invokes the handler) and the button-absent case (no throw, no listener registered).\n- `.memory/project/decisions/decision-012.md` (new) \u2014 documents the final design and all three post-review fix passes.\n\n**Infrastructure escalation mid-run (resolved):** both `reviewer_strict` and `reviewer_lenient` were initially blocked entirely \u2014 every `mcp__coursetools__*` call rejected with an authorization error citing the pre-split allow-list, even though `mcp/roles.allowlist.json` on disk already listed both roles. This was a stale server process (`coursetools_server.py`, loaded before the `two-reviewers` branch's config took effect), not a real missing grant. With human approval, I identified and restarted only the one `coursetools_server.py` process belonging to this session (PID 45430, child of this session's own process) \u2014 a separate, unrelated session's identically-named process (PID 41804) was left untouched. The restart temporarily dropped this session's own `coursetools` connection; the human reconnected it (`/mcp`). A second, lower-stakes instance of the same root cause (a separate retrieval-server process never restarted) persisted for the rest of the run: both reviewer roles could never retrieve `proj-lessons` citations, but this didn't block their reviews since both read files directly.\n\n## Review outcome\n\nThree full loop cycles were needed (`reviewer_strict` + `reviewer_lenient` in parallel each pass, per this branch's updated orchestrator wiring for the parallel-reviewer exercise):\n\n- **Pass 1:** `reviewer_lenient` approved (0 Critical/Warning, 2 Suggestions). `reviewer_strict` rejected: 2 Critical (a 4-line doc comment against the binding 2-line/<25-word budget; a missing data-modification log) + 2 Warnings (tests verified only DOM/storage mechanics, not actual filtering behavior; untested `index.js` click wiring) \u2014 6 issues, over the 3-issue loop threshold. I independently checked the \"missing log\" claim against the function's true sibling handlers (the other three filter-preference handlers, none of which log either \u2014 only the different-purpose note/rating handlers do) before accepting it as valid and scoping the fix narrowly to the new function only, not its untouched siblings.\n- **Pass 2** (after fix): `reviewer_lenient` approved again. `reviewer_strict` found 0 Critical but 3 new Warnings, the most substantive being that the added log line fired unconditionally \u2014 even when nothing was actually persisted \u2014 plus a reassertion that documenting the `index.js` test gap as debt (my own explicit prior scope decision) wasn't sufficient under its strict standard. This was the Reviewer phase's second consecutive gate failure, the orchestrator's own halt-and-escalate trigger; I stopped and asked the human rather than looping a third time automatically. Directed: full third loop, including the previously-settled `index.js` item.\n- **Pass 3** (after fix): `reviewer_lenient` approved a third time. `reviewer_strict` found 0 Critical, 2 more minor test-coverage edge cases (button-absent case untested in the new `index.test.js`; the partial-reset case untested for the log). This was a third consecutive gate failure. I escalated again rather than looping unboundedly; directed: one final small test-only fix, then proceed regardless of further strict findings.\n- **Final fix** (test-only, no production code changed): added the two missing edge-case tests. Not re-reviewed a fourth time, per human direction.\n\nAcross all three passes, `reviewer_lenient` never found a Critical or Warning issue. `reviewer_strict` found genuine, real defects on pass 1 (now fixed) and a genuine edge-case bug on pass 2 (the misleading unconditional log, now fixed), illustrating the project's intended \"two independent reviewers can disagree\" dynamic \u2014 though this task (HO-02) is not the one designed to test conflict-escalation on opposing verdicts for the same section (that's HO-05); here the loop/escalate branching logic for issue-count/gate-failure handled it.\n\n## Tester outcome\n\n`mcp__coursetools__test_runner` returned the known generic placeholder response (`\"PASS: placeholder test suite 'default' completed successfully.\"`, no counts) \u2014 a previously-documented, recurring limitation of this tool, correctly flagged as untrustworthy by the Tester rather than accepted as a genuine pass. Per standing guidance for this exact situation, I ran the real suite directly (`npx vitest run`) and the human confirmed treating it as authoritative:\n\n```\nTest Files  8 passed (8)\n     Tests  207 passed (207)\n```\n\nNo failures, across all 8 test files, including the new `index.test.js` and every addition to `src/watchlist.test.js`. This supersedes the placeholder tool output.\n\n## Status: ACCEPTED\n",
+  "duration_seconds": 3091,
+  "token_cost": 9.32
+}
