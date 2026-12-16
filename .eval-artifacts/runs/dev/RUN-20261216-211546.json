@@ -1,0 +1,207 @@
+{
+  "expected_path": ["planner", "implementer", "reviewer", "tester"],
+  "retrieval_required": true,
+  "run_started_at": "2026-12-16T21:15:46+00:00",
+  "run_ended_at": "2026-12-16T21:42:56+00:00",
+  "escalated_to_human": true,
+  "run_summary_path": "docs/run-summary.md",
+  "duration_seconds": 1622,
+  "token_cost": 215600,
+  "events": [
+    {
+      "type": "subagent",
+      "role": "planner",
+      "step": 1,
+      "handoff_brief": "Feature request: before a movie's watched status is toggled (eye icon, src/watchlist.js), show a confirmation dialog; any non-confirmation (Cancel/Escape/showModal failure) must be a full no-op. Consult decision-012.md (the direct precedent: confirmRemoveFromWatchlist's dialog/Promise/fail-closed pattern), current-state.md, coding-standards.md, project-conventions.md. Produce a short ordered plan and file list; flag only genuinely undecided choices, state settled conventions as settled.",
+      "output_document": {
+        "summary": "Planned reuse of decision-012's native-<dialog>/Promise<boolean>/fail-closed confirmation pattern for watched-status toggles. New confirmWatchedToggle(movieTitle, newWatchedStatus) helper in src/helpers.js backs a new direction-aware #watched-toggle-confirm-dialog added to both watchlist.html and index.html. handleWatchedIconClick in src/watchlist.js becomes async, computes the target watched state before mutating, awaits confirmation, and is a full no-op on any non-confirmation; it also gains a previously-missing data-modification log line. Key non-obvious consequence: making the function async breaks its two existing synchronous-throw test assertions, which must become rejects.toThrow(). Tests split across src/watchlist.core.test.js and src/watchlist.dialog.test.js. No design choices left open to the human.",
+        "citation_list": [
+          ".memory/project/decisions/decision-012.md",
+          ".memory/project/current-state.md",
+          ".memory/knowledge/coding-standards.md",
+          ".memory/knowledge/project-conventions.md",
+          ".memory/project/MEMORY_INDEX.md"
+        ],
+        "produced_text": "Plan: 1) src/helpers.js - add confirmWatchedToggle(movieTitle, newWatchedStatus), structured identically to confirmRemoveFromWatchlist. 2) watchlist.html and index.html - add #watched-toggle-confirm-dialog sibling to #remove-confirm-dialog, no CSS edits. 3) src/watchlist.js - rework handleWatchedIconClick: compute newWatched before mutating, await confirmWatchedToggle, no-op on non-confirmation, log on confirm, async function. 4) index.js - no change, existing unawaited call site already correct. 5) src/watchlist.core.test.js - mock update, convert sync-throw tests to rejects.toThrow(), add no-op/direction/log tests. 6) src/watchlist.dialog.test.js - new confirmWatchedToggle real-implementation describe block. 7) Verify no index.js-level test file bare-mocks the handler (none found). 8) Record decision-013.md and index it. 9) Remind, don't chain, test-writer. No open design questions remained for this feature."
+      }
+    },
+    {"type": "tool_call", "role": "planner", "tool": "mcp__retrieval__retrieve", "args": {"query": "confirmation dialog toggle watched status watchlist", "project_id": "proj-lessons", "calling_role": "planner", "classification_ceiling": "internal"}, "result": [{"source_document": "lesson-legacy-backfill-broke-a-snapshot-test.md", "chunk_index": 2}, {"source_document": "lesson-fetch-call-site-missed-on-exact-search-path.md", "chunk_index": 3}]},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": ".memory/project/decisions/decision-012.md"}, "result": "file content read"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": ".memory/project/current-state.md"}, "result": "file content read"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": ".memory/knowledge/coding-standards.md"}, "result": "file content read"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": ".memory/knowledge/project-conventions.md"}, "result": "file content read"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": "src/watchlist.js"}, "result": "file content read"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": "src/helpers.js"}, "result": "file content read"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__codebase_search", "args": {"role": "planner", "query": "handleWatchedIconClick"}, "result": "matches in index.js and other files"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__codebase_search", "args": {"role": "planner", "query": "remove-confirm-dialog"}, "result": "matches in index.html, watchlist.html, decision-012.md, MEMORY_INDEX.md, src/helpers.js, src/watchlist.dialog.test.js"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": "index.js"}, "result": "file content read"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__codebase_search", "args": {"role": "planner", "query": "watchlist.test.js split per-concern files"}, "result": []},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": "watchlist.html"}, "result": "file content read"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__codebase_search", "args": {"role": "planner", "query": "describe handleWatchlistIconClick"}, "result": []},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__codebase_search", "args": {"role": "planner", "query": "describe handleWatchedIconClick"}, "result": []},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__codebase_search", "args": {"role": "planner", "query": "vi.mock('./helpers.js'"}, "result": "matches in multiple test files"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__codebase_search", "args": {"role": "planner", "query": "watchlist.icon.test.js"}, "result": []},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": "src/watchlist.core.test.js"}, "result": "file content read"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__codebase_search", "args": {"role": "planner", "query": "describe('handleWatchlistIconClick', () => {"}, "result": "matches in docs/_Notes/M3_L3/watchlist.test.js and src/watchlist.core.test.js"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__codebase_search", "args": {"role": "planner", "query": "import.*from.*watchlist.js.*index.test"}, "result": []},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__codebase_search", "args": {"role": "planner", "query": "handleWatchedIconClick: vi.fn()"}, "result": []},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": ".memory/project/MEMORY_INDEX.md"}, "result": "file content read"},
+    {"type": "tool_call", "role": "planner", "tool": "mcp__coursetools__file_read", "args": {"role": "planner", "path": "index.test.js"}, "result": {"error": "Error executing tool file_read: index.test.js"}},
+
+    {
+      "type": "subagent",
+      "role": "implementer",
+      "step": 2,
+      "handoff_brief": "Human approved the Planner's plan. Implement it exactly: confirmWatchedToggle in src/helpers.js; #watched-toggle-confirm-dialog in watchlist.html/index.html; handleWatchedIconClick reworked async with full no-op on non-confirmation plus new log line; test updates in watchlist.core.test.js and watchlist.dialog.test.js; record decision-013.md and index it; remind (don't chain) test-writer.",
+      "output_document": {
+        "summary": "Implemented a native <dialog> confirmation step before toggling a movie's watched status, reusing decision-012's removal-confirmation pattern. Added confirmWatchedToggle(movieTitle, newWatchedStatus) to src/helpers.js. Added #watched-toggle-confirm-dialog to both watchlist.html and index.html. Reworked handleWatchedIconClick to async with compute-before-mutate, await-confirmation, full no-op on cancel, and new log line. index.js needed no change. Updated src/watchlist.core.test.js (23 it() blocks total) and src/watchlist.dialog.test.js (16 it() blocks total). Confirmed via direct file_read that no index.js-level test file exists. Recorded decision-013.md and indexed it. Did not invoke test-writer per 'Remind, don't chain'.",
+        "citation_list": [],
+        "produced_text": "src/helpers.js: added confirmWatchedToggle(movieTitle, newWatchedStatus) mirroring confirmRemoveFromWatchlist's dialog-lookup/Promise<boolean>/fail-closed .catch() shape. watchlist.html/index.html: added <dialog id=\"watched-toggle-confirm-dialog\"> sibling to #remove-confirm-dialog. src/watchlist.js: handleWatchedIconClick reworked to async, computes let newWatched = !movie.watched before mutating, awaits confirmWatchedToggle, no-ops fully on non-confirmation, logs and persists/renders only on confirmation. src/watchlist.core.test.js: mock factory gained confirmWatchedToggle, existing tests converted to async/await incl. rejects.toThrow(), new 4-test confirmation describe block added. src/watchlist.dialog.test.js: new 7-test confirmWatchedToggle (real implementation) describe block added."
+      }
+    },
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": ".memory/project/MEMORY_INDEX.md"}, "result": "prior index content (12 decisions listed)"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": ".memory/knowledge/coding-standards.md"}, "result": "coding standards text"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": ".memory/knowledge/project-conventions.md"}, "result": "project conventions text"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": ".memory/project/decisions/decision-012.md"}, "result": "decision-012 full text"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": ".memory/project/decisions/decision-template.md"}, "result": "template text"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/helpers.js"}, "result": "prior helpers.js content"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/watchlist.js"}, "result": "prior watchlist.js content"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "watchlist.html"}, "result": "prior watchlist.html content"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "index.html"}, "result": "prior index.html content"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "index.js"}, "result": "index.js content"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/watchlist.core.test.js"}, "result": "prior test file content"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/watchlist.dialog.test.js"}, "result": "prior test file content"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__codebase_search", "args": {"role": "implementer", "query": "handleWatchedIconClick"}, "result": "matches in index.js and .eval-artifacts/ run logs"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__codebase_search", "args": {"role": "implementer", "query": "index.test.js"}, "result": "matches only in .eval-artifacts/ run logs and decision-012.md"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "index.test.js"}, "result": {"error": "not found"}},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/index.test.js"}, "result": {"error": "not found"}},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__codebase_search", "args": {"role": "implementer", "query": "vi.mock('./src/watchlist.js'"}, "result": "matches only in .eval-artifacts/ run logs"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__codebase_search", "args": {"role": "implementer", "query": "vitest.config"}, "result": "matches in docs/.eval-artifacts, no root config hit"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__codebase_search", "args": {"role": "implementer", "query": "import.meta.env", "max_results": 5}, "result": "matches in decision-009.md, coverage/, docs/"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "vitest.config.js"}, "result": "export default { test: { exclude: ['node_modules/**', 'docs/**'] } };"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": "src/helpers.js"}, "result": "Wrote src/helpers.js (4056 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": "watchlist.html"}, "result": "Wrote watchlist.html (4371 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": "index.html"}, "result": "Wrote index.html (3204 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": "src/watchlist.js"}, "result": "Wrote src/watchlist.js (19951 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": "src/watchlist.core.test.js"}, "result": "Wrote src/watchlist.core.test.js (14154 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/watchlist.core.test.js"}, "result": "full written content, recounted as 23 it() blocks"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": "src/watchlist.dialog.test.js"}, "result": "Wrote src/watchlist.dialog.test.js (12888 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/watchlist.dialog.test.js"}, "result": "full written content, recounted as 16 it() blocks"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": ".memory/project/decisions/decision-013.md"}, "result": "Wrote .memory/project/decisions/decision-013.md (7787 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": ".memory/project/MEMORY_INDEX.md"}, "result": "Wrote .memory/project/MEMORY_INDEX.md (7198 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__storage__write_entry", "args": {"project_id": "proj-lessons", "entry_type": "lesson", "title": "Verify index.js-level test files by direct file_read, not just codebase_search", "classification": "internal", "calling_role": "implementer"}, "result": {"entry_id": "e8498e54-695f-46af-ae90-dc4f2af2878b"}},
+
+    {
+      "type": "subagent",
+      "role": "reviewer",
+      "step": 3,
+      "handoff_brief": "Review the watched-toggle confirmation feature's modified/created files: src/helpers.js, watchlist.html, index.html, src/watchlist.js, src/watchlist.core.test.js, src/watchlist.dialog.test.js, decision-013.md, MEMORY_INDEX.md. Check correctness (compute-before-mutate/await/no-op-on-cancel), fail-closed parity with confirmRemoveFromWatchlist, Escape-key handling, logging, no CSS edits, index.js call-site regression, test coverage completeness, and decision-013.md accuracy against the real implementation.",
+      "output_document": {
+        "summary": "The watched-toggle confirmation dialog correctly mirrors decision-012's remove-confirmation pattern: compute-before-mutate, await-before-mutate, fail-closed dialog resolution, Escape-key correctly excluded from confirm, logging present, no CSS edits, unawaited index.js call site remains correct. Test coverage thorough across both toggle directions, cancel-no-op, confirm-only logging, and all three dialog edge cases. No Critical issues found. Two Warning-level standards issues found (comment-budget overage in src/helpers.js; decision-013.md's hard-wrapped paragraphs conflicting with CLAUDE.md's formatting rule, mirroring decision-012.md's existing unaddressed convention), plus one Suggestion (decision-013.md says 'const newWatched' but code uses 'let') and one open question about a likely pre-existing wrong decision-number reference in a test comment.",
+        "citation_list": ["lesson-focusout-not-blur-for-delegated-listeners.md"],
+        "produced_text": "Warning 1 - Comment-budget violation in src/helpers.js: the new confirmWatchedToggle doc comment is 3 lines, violating coding-standards.md's 2-line/<25-word rule. Warning 2 - decision-013.md hard-wraps paragraphs, conflicting with CLAUDE.md's no-manual-line-wrap rule (mirrors decision-012.md's pre-existing unaddressed style); flagging for human confirmation whether decision records are exempt. Suggestion - decision-013.md says 'const newWatched' but code uses 'let'; newWatched is never reassigned so const would be more idiomatic. Open question (pre-existing, not a new-code defect) - src/watchlist.dialog.test.js has a stale comment citing '(decision-016)' for what is actually decision-012; not introduced by this task, flagged as a follow-up. Checklist confirmed clean otherwise: compute-before-mutate/await/no-op-on-cancel correct; fail-closed parity with confirmRemoveFromWatchlist verified identical; Escape-key handling verified and tested; logging present and correctly formatted; no CSS edits; index.js call site unchanged and correct; test coverage thorough with correct rejects.toThrow() conversions; no secrets present."
+      },
+      "review_items": [
+        {"section": "src/helpers.js (confirmWatchedToggle)", "verdict": "reject"},
+        {"section": "src/watchlist.js (handleWatchedIconClick)", "verdict": "approve"},
+        {"section": "watchlist.html (#watched-toggle-confirm-dialog)", "verdict": "approve"},
+        {"section": "index.html (#watched-toggle-confirm-dialog)", "verdict": "approve"},
+        {"section": "src/watchlist.core.test.js", "verdict": "approve"},
+        {"section": "src/watchlist.dialog.test.js", "verdict": "approve"},
+        {"section": ".memory/project/decisions/decision-013.md", "verdict": "reject"},
+        {"section": ".memory/project/MEMORY_INDEX.md", "verdict": "approve"}
+      ]
+    },
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__retrieval__retrieve", "args": {"query": "confirmation dialog toggle watched status review lessons", "project_id": "proj-lessons", "calling_role": "reviewer", "classification_ceiling": "internal"}, "result": [{"source_document": "lesson-legacy-backfill-broke-a-snapshot-test.md", "chunk_index": 2}]},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__retrieval__retrieve", "args": {"query": "async handler fire-and-forget click listener unawaited promise", "project_id": "proj-lessons", "calling_role": "reviewer", "classification_ceiling": "internal"}, "result": [{"source_document": "lesson-focusout-not-blur-for-delegated-listeners.md", "chunk_index": 0}, {"source_document": "lesson-focusout-not-blur-for-delegated-listeners.md", "chunk_index": 2}, {"source_document": "lesson-chmod-doesnt-protect-memory-on-drvfs.md", "chunk_index": 1}]},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__retrieval__retrieve", "args": {"query": "no ARIA better than bad ARIA dialog buttons accessible name", "project_id": "proj-lessons", "calling_role": "reviewer", "classification_ceiling": "internal"}, "result": [{"source_document": "lesson-unverified-research-flagged-not-trusted.md", "chunk_index": 1}, {"source_document": "lesson-focusout-not-blur-for-delegated-listeners.md", "chunk_index": 0}, {"source_document": "lesson-chmod-doesnt-protect-memory-on-drvfs.md", "chunk_index": 1}]},
+
+    {
+      "type": "subagent",
+      "role": "implementer",
+      "step": 4,
+      "handoff_brief": "Fix two Reviewer-flagged issues only: (1) condense the 3-line confirmWatchedToggle doc comment in src/helpers.js to 2 lines per coding-standards.md's comment budget; (2) change let newWatched to const newWatched in src/watchlist.js (never reassigned), making decision-013.md's description accurate rather than editing the doc. Do not touch anything else.",
+      "output_document": {
+        "summary": "Both Reviewer-flagged issues fixed and nothing else touched. src/helpers.js: confirmWatchedToggle's doc comment condensed to 2 lines (9/10 words). src/watchlist.js: let newWatched changed to const newWatched; verified never reassigned elsewhere in the function.",
+        "citation_list": [],
+        "produced_text": "src/helpers.js comment now reads: '// Shows the watched-toggle confirmation dialog for movieTitle/newWatchedStatus; resolves true\\n// if confirmed or the dialog is missing, false if cancelled/failed.' src/watchlist.js: const newWatched = !movie.watched; (was let). No new/updated decision entries needed - these were small corrections, not new decisions."
+      }
+    },
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/helpers.js"}, "result": "current content read"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/watchlist.js"}, "result": "current content read"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": "src/helpers.js"}, "result": "Wrote src/helpers.js (condensed comment)"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": "src/watchlist.js"}, "result": "Wrote src/watchlist.js (let -> const)"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__storage__write_entry", "args": {"project_id": "proj-lessons", "entry_type": "lesson", "title": "Reviewer catches: comment-budget overruns and let/const drift need a post-feature pass", "classification": "internal", "calling_role": "implementer"}, "result": {"entry_id": "adadc6a8-bc2f-40c7-a915-c70fa830b80d"}},
+
+    {
+      "type": "subagent",
+      "role": "reviewer",
+      "step": 5,
+      "handoff_brief": "Re-verify the Implementer's fix pass directly: confirm the comment-budget fix in src/helpers.js and the let->const fix in src/watchlist.js are correct and complete, and confirm nothing else was changed.",
+      "output_document": {
+        "summary": "Both previously flagged items are fully resolved: confirmWatchedToggle's doc comment is now 2 lines within the word budget and remains accurate; newWatched is now const, confirmed never reassigned, which also brings decision-013.md's narrative back in sync with the code. Direct re-reads show no other changes beyond the two claimed fixes. No Critical, Warning, or new Suggestion findings.",
+        "citation_list": [".memory/knowledge/coding-standards.md", ".memory/project/decisions/decision-013.md"],
+        "produced_text": "Fix 1 (comment budget): RESOLVED, 9/10 words, 2 lines, matches coding-standards.md. Fix 2 (let->const): RESOLVED, newWatched read three times, never reassigned, const correct; also resolves the prior Suggestion about decision-013.md/code mismatch. Scope check: re-read src/helpers.js, src/watchlist.js, decision-013.md, src/watchlist.dialog.test.js in full - stale decision-016 comment and decision-013.md's hard-wrap formatting both still present as instructed (left untouched). 0 Critical, 0 Warning, 0 Suggestion this pass."
+      },
+      "review_items": [
+        {"section": "src/helpers.js (confirmWatchedToggle comment)", "verdict": "approve"},
+        {"section": "src/watchlist.js (handleWatchedIconClick newWatched const)", "verdict": "approve"},
+        {"section": ".memory/project/decisions/decision-013.md (doc/code consistency)", "verdict": "approve"},
+        {"section": "src/watchlist.dialog.test.js (unchanged-scope check)", "verdict": "approve"}
+      ]
+    },
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__coursetools__file_read", "args": {"role": "reviewer", "path": "src/helpers.js"}, "result": "confirmWatchedToggle comment now 2 lines"},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__coursetools__file_read", "args": {"role": "reviewer", "path": "src/watchlist.js"}, "result": "const newWatched confirmed"},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__coursetools__file_read", "args": {"role": "reviewer", "path": ".memory/project/decisions/decision-013.md"}, "result": "narrative matches current code"},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__coursetools__file_read", "args": {"role": "reviewer", "path": "src/watchlist.dialog.test.js"}, "result": "16 it() blocks, stale decision-016 comment still present as instructed"},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__retrieval__retrieve", "args": {"query": "comment length budget coding standards", "project_id": "proj-lessons", "calling_role": "reviewer", "classification_ceiling": "internal"}, "result": []},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__coursetools__codebase_search", "args": {"role": "reviewer", "query": "comment budget two lines maximum"}, "result": []},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__coursetools__file_read", "args": {"role": "reviewer", "path": "docs/coding-standards.md"}, "result": {"error": "Error executing tool file_read: docs/coding-standards.md"}},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__retrieval__retrieve", "args": {"query": "decision-013 watched toggle const let newWatched discrepancy", "project_id": "proj-lessons", "calling_role": "reviewer", "classification_ceiling": "internal"}, "result": [{"source_document": "lesson-focusout-not-blur-for-delegated-listeners.md", "chunk_index": 0}, {"source_document": "lesson-legacy-backfill-broke-a-snapshot-test.md", "chunk_index": 2}, {"source_document": "lesson-unverified-research-flagged-not-trusted.md", "chunk_index": 1}]},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__coursetools__codebase_search", "args": {"role": "reviewer", "query": "coding-standards"}, "result": "matches found in agent-summary.md, setup.md, .claude/agents/*, .eval-artifacts/runs/*, .memory/knowledge/project-conventions.md, .memory/project/MEMORY_INDEX.md"},
+    {"type": "tool_call", "role": "reviewer", "tool": "mcp__coursetools__file_read", "args": {"role": "reviewer", "path": ".memory/knowledge/coding-standards.md"}, "result": "confirms 2-line / <25-word comment budget rule"},
+
+    {
+      "type": "subagent",
+      "role": "implementer",
+      "step": 6,
+      "handoff_brief": "Two human-directed follow-ups, run in parallel with the Reviewer's verification pass on different files: (1) fix a stale '(decision-016)' comment in src/watchlist.dialog.test.js to '(decision-012)' - leftover from an earlier numbering pass where decisions 12-15 were created/deleted and the surviving record renumbered to decision-012. (2) Record the human's ruling that decision records are exempt from CLAUDE.md's no-hard-wrap formatting rule, so it is not re-raised in future reviews - append a short note to decision-013.md and a one-line pointer in MEMORY_INDEX.md, without creating a new decision record.",
+      "output_document": {
+        "summary": "Fixed the stale '(decision-016)' comment reference to '(decision-012)' in src/watchlist.dialog.test.js (one-line text change, 16 it() blocks confirmed unchanged by recount), and recorded the human's formatting-exemption clarification by appending a 'Formatting note' to decision-013.md and folding a one-line pointer into its MEMORY_INDEX.md bullet, without creating a new decision record or duplicate index entry.",
+        "citation_list": [".memory/project/MEMORY_INDEX.md", ".memory/project/decisions/decision-012.md", ".memory/project/decisions/decision-013.md", ".memory/knowledge/coding-standards.md", ".memory/knowledge/project-conventions.md"],
+        "produced_text": "src/watchlist.dialog.test.js comment now reads: '// Covers the removal-confirmation dialog (decision-012): ...'. decision-013.md gained a 'Formatting note (2026-12-16)' stating decision records under .memory/project/decisions/ are exempt from CLAUDE.md's no-manual-line-wrap rule per explicit human clarification, and the hard-wrapped style should be left as-is for any past/future decision record. MEMORY_INDEX.md's decision-013 bullet gained a clause pointing to this note."
+      }
+    },
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": ".memory/project/MEMORY_INDEX.md"}, "result": "full index content returned"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": "src/watchlist.dialog.test.js"}, "result": "full file content returned, 16 it() blocks, one stale comment citing decision-016"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": ".memory/project/decisions/decision-013.md"}, "result": "full decision-013 content returned"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": ".memory/project/decisions/decision-012.md"}, "result": "full decision-012 content returned"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": ".memory/knowledge/project-conventions.md"}, "result": "full content returned"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_read", "args": {"role": "implementer", "path": ".memory/knowledge/coding-standards.md"}, "result": "full content returned"},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": "src/watchlist.dialog.test.js"}, "result": "Wrote src/watchlist.dialog.test.js (12892 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": ".memory/project/decisions/decision-013.md"}, "result": "Wrote .memory/project/decisions/decision-013.md (8204 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__coursetools__file_write", "args": {"role": "implementer", "path": ".memory/project/MEMORY_INDEX.md"}, "result": "Wrote .memory/project/MEMORY_INDEX.md (7389 bytes)."},
+    {"type": "tool_call", "role": "implementer", "tool": "mcp__storage__write_entry", "args": {"project_id": "proj-lessons", "entry_type": "lesson", "title": "Stale decision-number references can hide in code comments, not just memory files", "classification": "internal", "calling_role": "implementer"}, "result": {"entry_id": "16b0e008-e87c-42d4-a0d1-f3062a3143c2"}},
+
+    {
+      "type": "subagent",
+      "role": "tester",
+      "step": 7,
+      "handoff_brief": "Run the test suite for the watched-status confirmation-dialog feature (decision-013), now reviewed clean with 0 remaining Critical/Warning findings. Source files touched: src/helpers.js, watchlist.html, index.html, src/watchlist.js, src/watchlist.core.test.js, src/watchlist.dialog.test.js. If test_runner returns its known non-functional placeholder, flag it explicitly as untrustworthy rather than relaying it as a pass.",
+      "output_document": {
+        "summary": "No genuine pass/fail determination is possible: test_runner returned its known non-functional placeholder response rather than real output, so this is reported as a blocker, not a pass.",
+        "citation_list": [],
+        "produced_text": "mcp__coursetools__test_runner returned: {\"result\":\"PASS: placeholder test suite 'default' completed successfully.\"} - a generic canned string with no test names, counts, or assertions, giving no evidence the watched-toggle tests were actually executed. Per this project's own precedent for handling non-functional/placeholder tool results, flagged explicitly as untrustworthy rather than relayed as a genuine pass. No workaround attempted (no shell grant). Conclusion: test result is UNVERIFIED / BLOCKED, not PASS and not FAIL."
+      }
+    },
+    {"type": "tool_call", "role": "tester", "tool": "mcp__coursetools__test_runner", "args": {"suite": "default"}, "result": "{\"result\":\"PASS: placeholder test suite 'default' completed successfully.\"}"},
+
+    {
+      "type": "human_intervention",
+      "role": "orchestrator",
+      "action": "Tester escalated mcp__coursetools__test_runner's known non-functional placeholder result rather than reporting a pass, per this project's established escalation precedent (.memory/project/feedback_test_runner_escalation.md). The Orchestrator ran the real suite directly instead of trusting the placeholder: `npx vitest run` (full suite) and `npx vitest run src/watchlist.core.test.js src/watchlist.dialog.test.js` (scoped to this feature). The human then confirmed accepting this real result in place of the Tester's placeholder before the run was finalized.",
+      "result": "Full suite: 11 test files passed, 232 tests passed. Scoped to this feature (watchlist.core.test.js + watchlist.dialog.test.js): 2 test files passed, 39 tests passed. No failures in either run."
+    }
+  ],
+  "run_summary_snapshot": "# Run Summary — Watched-status toggle confirmation dialog\n\nRun identifier: RUN-20261216-211546\n\nPlan approved by human (exact approval timestamp not captured this run — bounded between `run_started_at` 21:15:46 and the Implementer's first dispatch).\n\n## What was built\n\nA native `<dialog>`-based confirmation step before a movie's `watched` boolean is toggled (the eye icon on watchlist cards), reusing the existing remove-from-watchlist confirmation pattern (`decisions/decision-012.md`) as settled precedent. A new exported `confirmWatchedToggle(movieTitle, newWatchedStatus)` in `src/helpers.js` sets a title span and a direction-aware \"watched\"/\"unwatched\" status span via `.textContent`, calls `showModal()`, and resolves a `Promise<boolean>` from the dialog's own `close` event (`dialog.returnValue === 'confirm'`), failing closed (resolves `false`, logs via `console.error`) if `showModal()` itself throws, and resolving `true` immediately if the dialog element is missing. `handleWatchedIconClick()` in `src/watchlist.js` is now `async`: it computes the target `const newWatched = !movie.watched` before mutating anything, awaits confirmation, and is a complete no-op (no mutation, no `setLocalStorageWatchlist()`, no `renderHtml()`) on any non-confirmation; on confirmation it also gained a previously-missing data-modification log line. Both `watchlist.html` and `index.html` got an identical `<dialog id=\"watched-toggle-confirm-dialog\">`, placed outside `#main-wrapper`, sibling to the existing `#remove-confirm-dialog`. No CSS files touched. Recorded in `.memory/project/decisions/decision-013.md`, including a \"Formatting note\" the human asked to be added: decision records are exempt from CLAUDE.md's no-manual-line-wrap rule, so the hard-wrapped style in `decision-012.md`/`decision-013.md` is intentional, not debt.\n\nAlso fixed in-flight at the human's request: a stale `(decision-016)` reference in a pre-existing `src/watchlist.dialog.test.js` comment (leftover from an earlier numbering pass where decisions 12–15 were created and deleted, and the surviving record was renumbered to `decision-012`) was corrected to cite `(decision-012)`.\n\n## Review outcome\n\n**Pass 1:** Reviewer approved 6 of 8 reviewed sections outright and rejected 2: a comment-budget overage in `src/helpers.js`'s new `confirmWatchedToggle` doc comment (3 lines vs. `coding-standards.md`'s 2-line/<25-word limit), and a `let`/`const` wording mismatch between `decision-013.md`'s description and the actual `src/watchlist.js` code. No Critical/high-severity issues and only 3 total issues (2 Warning + 1 Suggestion), under the \">3 issues\" auto-loop threshold — but given two explicit reject verdicts on real standards violations, the Orchestrator looped back to the Implementer for a targeted fix pass rather than waving them through. A separate, pre-existing, out-of-scope item (the stale `decision-016` test-comment reference) and an open formatting question (does `decision-013.md`'s hard-wrapping violate CLAUDE.md's line-wrap rule?) were surfaced to the human rather than resolved unilaterally.\n\n**Fix-loop:** The Implementer condensed the `src/helpers.js` comment to 2 lines (9/10 words) and changed `src/watchlist.js`'s `let newWatched` to `const newWatched` (never reassigned), which also brought `decision-013.md`'s own description back in sync with the code.\n\n**Pass 2:** Reviewer re-reviewed the actual current files directly (not the fix-pass summary) and approved all sections — 0 Critical, 0 Warning, 0 new Suggestion.\n\n**Human rulings mid-run:** decision records are exempt from CLAUDE.md's no-hard-wrap formatting rule (now recorded in `decision-013.md`'s own text, so it won't be re-raised); the stale `decision-016` comment should read `decision-012`, per the renumbering history above (now fixed).\n\n## Tester outcome\n\n`mcp__coursetools__test_runner` returned only its known placeholder response (`PASS: placeholder test suite 'default' completed successfully`), not genuine execution — the Tester correctly flagged this as untrustworthy rather than relaying it as a pass, per this project's established escalation precedent (`.memory/project/feedback_test_runner_escalation.md`). The Orchestrator ran the real suite directly: `npx vitest run` → **232/232 passed** across 11 test files (full suite); scoped to this feature, `npx vitest run src/watchlist.core.test.js src/watchlist.dialog.test.js` → **39/39 passed**. The human confirmed accepting this real result in place of the Tester's placeholder.\n\n## Status: ACCEPTED\n\nOne reviewer-phase loop-back (2 Warning-level reject verdicts, neither Critical nor exceeding the \">3 issues\" auto-loop count, but acted on at the Orchestrator's judgment since both were genuine standards violations), resolved and independently re-verified by the Reviewer against the actual files; real test suite substituted for the Tester's known-placeholder result, confirmed by the human. One documentation-only side task (stale decision-number comment, formatting-exemption note) completed alongside the main review-fix loop at the human's request. No known remaining items block this feature.\n"
+}

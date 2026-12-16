@@ -294,3 +294,41 @@ PASS — all three dimensions scored 3 or higher (4/4/3), both reviewers' final 
   - `get_role_ceilings()` now checks the file's mtime on every call and reloads when it changes, so an edited ceilings file takes effect without a server restart. (Item 1)
 - Fix 5: (No defined reporting shape for a failed `mcp__retrieval__retrieve` call): 91dcb56: eval: define reporting shape for a failed retrieval call
   - `planner.md`/`reviewer.md`'s Transcript reporting sections now say to set `"result": {"error": "<message>"}` instead of a list when the call itself errors (connection failure, timeout), and note the failure in the summary. `eval/test_deterministic.py` gained `known_retrieval_failures()`, and `retrieval_citations`/`classification_ceiling_held`/`similarity_floor` now skip that shape instead of failing on it like malformed data. Verified against the holdout set: HO-02 (Run 005's real retrieval outage) moved from 12/17 to 15/17 on those three checks; every other holdout transcript unchanged. (Item 4)
+
+---
+
+## Run 007 | 12/16/2026
+**TEST RUN — NOT A REAL FEATURE DELIVERY.** This run exists solely to exercise the orchestration workflow end-to-end after Fixes 1-5 and confirm what, if anything, is still wrong. The "feature" below was never a real product request and is not being kept: its code, decision record, and this run's own transcript/artifacts will all be deleted afterward. Treat every file this run touched as scratch, not as a shipped change — if any of them are still present later and this note is gone, that's stale cleanup, not an undocumented feature.
+- **Agent/Tool used:** Orchestrator (acting directly in-session, per CLAUDE.md's 2026-12-11 retirement of delegating this role) -> planner -> implementer -> reviewer; one reviewer-phase loop-back (implementer -> reviewer re-run); plus a human-directed side task (implementer) run in parallel with the re-review, fixing a stale decision-number reference and recording a formatting-rule clarification.
+- **Task:** Add a confirmation dialog before toggling a movie's watched status, on both `watchlist.html` and `index.html` — an ad hoc feature request (not governed by `docs/prd.md`) (RUN-20261216-211546).
+
+### Rubric Scores:
+Not scored at the time this entry was first written — no rubric pass was requested then; see Pass/Fail below for the Orchestrator's own acceptance-gate result. A rubric pass was run afterward against this same transcript and came back FAIL (aggregate 5/9): `prd_fidelity` 1/4 and `scope_process_compliance` 1/4 both missed their floor of 3, `accessibility_integration_quality` scored 3/4 (passed). Both low scores trace to a gap in the judge harness itself, not to this run's actual process — see Fixes proposed below.
+
+### Measurements:
+- Cycle time: 27 min 10 sec (`run_started_at` 21:15:46 -> `run_ended_at` 21:42:56 UTC).
+- Review latency: 13 min
+- Cost per run: 215,600 input+output tokens (30.8k+6.1k haiku, 5.0k+173.7k sonnet — cache read/write excluded per `eval/test_deterministic.py`'s `check_cost` definition), matching the transcript's `token_cost` field. $4.39 total per Claude Code's own `/cost` (wall duration 27m 2s, API duration 23m 28s; haiku $0.0061, sonnet $4.39; prompt cache 26 requests, 96% of input tokens from cache, no misses) — the dollar figure is reported here for reference only, not used as `token_cost`.
+
+### Pass/Fail:
+PASS — the feature behaves per the request (confirmation required before any watched-status mutation, full no-op on cancel/Escape/failure), the Reviewer's final state is 0 Critical/Warning/Suggestion, the real (human-confirmed) test run showed 232/232 passing full-suite / 39/39 scoped to this feature's own test files, and the human-in-the-loop plan-approval checkpoint was honored.
+
+### Observations
+
+#### What worked
+- The reviewer loop-back fired on a real but sub-threshold case (3 total issues, 0 Critical — under the ">3 issues" auto-loop rule) purely on the Orchestrator's judgment that two explicit `reject` verdicts on genuine standards violations (comment budget, `let`/`const` vs. documented code) shouldn't be waved through just because the mechanical loop-back rule didn't fire. Re-review then independently re-verified both fixes against the actual files, not the fix-pass summary.
+- `test_runner`'s placeholder was correctly identified and escalated by the Tester without any workaround attempt (no shell grant); the Orchestrator then ran the real suite itself per this project's own recorded escalation precedent (`.memory/project/feedback_test_runner_escalation.md`), and the human confirmed accepting that real result in a single combined ask.
+- Two items that needed a human decision rather than unilateral resolution — a formatting-rule question (are decision records exempt from CLAUDE.md's no-hard-wrap rule?) and a stale pre-existing `decision-016`-vs-`decision-012` test comment — were surfaced plainly instead of either being silently fixed or silently ignored. The human's rulings on both were then recorded so neither is re-raised: the formatting exemption is now written directly into `decision-013.md`'s own text.
+- Human-approval checkpoint held before any code was written; `run_started_at` was supplied correctly at the start since the Orchestrator was acting directly in-session (not delegated), so no deadlock scenario applied.
+
+#### What failed
+- Nothing new this run. Both lessons recorded (index.js-level test-file verification via direct `file_read`; comment-budget/`let`-vs-`const` drift as a post-feature review target) were tool-use-quality notes, not failures.
+
+#### Fixes proposed:
+- None from the orchestration run itself — no tool or process gap was found beyond the already-tracked `test_runner` placeholder, which has an established, working escalation path.
+- From the follow-up rubric pass: `eval/test_rubric_suite.py`'s `build_judge_prompt()` sends the judge only a dimension's generic description (from `eval/rubric.json`) plus the raw transcript — it has no channel for exceptions the human has already approved elsewhere, so it auto-fails runs for things that aren't actually bugs. `scope_process_compliance` scored 1/4 for the orchestrator running `npx vitest run` itself in a `human_intervention` event — a deliberate, user-confirmed exception (`.memory/project/feedback_test_runner_escalation.md`, confirmed 2026-12-07) the judge prompt never mentions. `prd_fidelity` scored 1/4 for no agent citing `docs/prd.md` — but this task is explicitly ad hoc and not PRD-governed (see Task line above); `rubric.json`'s dimension description unconditionally assumes a governing PRD exists, with no branch for request-fidelity scoring on ad hoc tasks the way Run 006's hand-scored entry used. Fix: teach `build_judge_prompt()`/`check_dimension()` to pass along a `prd_governed`/ad-hoc flag (branching the `prd_fidelity` prompt to score request-fidelity instead of PRD-line traceability) and the relevant `.memory/project/feedback_*.md` entries (so the judge knows which boundary deviations are pre-approved), rather than only the bare dimension text and transcript.
+
+#### Changes made:
+- `src/helpers.js`, `watchlist.html`, `index.html`, `src/watchlist.js`, `src/watchlist.core.test.js`, `src/watchlist.dialog.test.js` — new confirm-before-toggle watched-status dialog feature (see `decisions/decision-013.md`).
+- `src/watchlist.dialog.test.js` — corrected a stale `(decision-016)` comment reference to `(decision-012)`, left over from an earlier numbering pass whose decisions 12–15 were created and deleted before the surviving record was renumbered to `decision-012`.
+- `.memory/project/decisions/decision-013.md` — added a "Formatting note" recording that decision records are exempt from CLAUDE.md's no-manual-line-wrap rule, per explicit human clarification this run.
